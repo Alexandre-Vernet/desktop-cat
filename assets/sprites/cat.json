@@ -1,0 +1,656 @@
+{
+ "frames": [
+  {
+   "filename": "idle_sit 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 500
+  },
+  {
+   "filename": "idle_sit 1",
+   "frame": {
+    "x": 32,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 500
+  },
+  {
+   "filename": "idle_sit 2",
+   "frame": {
+    "x": 64,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 500
+  },
+  {
+   "filename": "idle_sit 3",
+   "frame": {
+    "x": 96,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 150
+  },
+  {
+   "filename": "walk 0",
+   "frame": {
+    "x": 128,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 110
+  },
+  {
+   "filename": "walk 1",
+   "frame": {
+    "x": 160,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 110
+  },
+  {
+   "filename": "walk 2",
+   "frame": {
+    "x": 192,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 110
+  },
+  {
+   "filename": "walk 3",
+   "frame": {
+    "x": 224,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 110
+  },
+  {
+   "filename": "lie_down 0",
+   "frame": {
+    "x": 256,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 180
+  },
+  {
+   "filename": "lie_down 1",
+   "frame": {
+    "x": 288,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 300
+  },
+  {
+   "filename": "lie_down 2",
+   "frame": {
+    "x": 320,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 300
+  },
+  {
+   "filename": "sleep 0",
+   "frame": {
+    "x": 352,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 900
+  },
+  {
+   "filename": "sleep 1",
+   "frame": {
+    "x": 384,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 900
+  },
+  {
+   "filename": "wake_up 0",
+   "frame": {
+    "x": 416,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 300
+  },
+  {
+   "filename": "wake_up 1",
+   "frame": {
+    "x": 448,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 600
+  },
+  {
+   "filename": "wake_up 2",
+   "frame": {
+    "x": 480,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 400
+  },
+  {
+   "filename": "wake_up 3",
+   "frame": {
+    "x": 512,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 700
+  },
+  {
+   "filename": "wake_up 4",
+   "frame": {
+    "x": 544,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 180
+  },
+  {
+   "filename": "wake_up 5",
+   "frame": {
+    "x": 576,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 250
+  },
+  {
+   "filename": "petted 0",
+   "frame": {
+    "x": 608,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 300
+  },
+  {
+   "filename": "petted 1",
+   "frame": {
+    "x": 640,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 300
+  },
+  {
+   "filename": "dragged 0",
+   "frame": {
+    "x": 672,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 220
+  },
+  {
+   "filename": "dragged 1",
+   "frame": {
+    "x": 704,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 220
+  },
+  {
+   "filename": "fall 0",
+   "frame": {
+    "x": 736,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 100
+  },
+  {
+   "filename": "fall 1",
+   "frame": {
+    "x": 768,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 100
+  },
+  {
+   "filename": "land 0",
+   "frame": {
+    "x": 800,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 120
+  },
+  {
+   "filename": "land 1",
+   "frame": {
+    "x": 832,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 140
+  },
+  {
+   "filename": "land 2",
+   "frame": {
+    "x": 864,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 150
+  },
+  {
+   "filename": "groom 0",
+   "frame": {
+    "x": 896,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 300
+  },
+  {
+   "filename": "groom 1",
+   "frame": {
+    "x": 928,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 250
+  },
+  {
+   "filename": "groom 2",
+   "frame": {
+    "x": 960,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 200
+  },
+  {
+   "filename": "groom 3",
+   "frame": {
+    "x": 992,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 250
+  },
+  {
+   "filename": "groom 4",
+   "frame": {
+    "x": 1024,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 200
+  },
+  {
+   "filename": "groom 5",
+   "frame": {
+    "x": 1056,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 250
+  },
+  {
+   "filename": "run 0",
+   "frame": {
+    "x": 1088,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 80
+  },
+  {
+   "filename": "run 1",
+   "frame": {
+    "x": 1120,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 80
+  },
+  {
+   "filename": "run 2",
+   "frame": {
+    "x": 1152,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 80
+  },
+  {
+   "filename": "run 3",
+   "frame": {
+    "x": 1184,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 80
+  },
+  {
+   "filename": "eat 0",
+   "frame": {
+    "x": 1216,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 250
+  },
+  {
+   "filename": "eat 1",
+   "frame": {
+    "x": 1248,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 250
+  },
+  {
+   "filename": "eat 2",
+   "frame": {
+    "x": 1280,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 250
+  },
+  {
+   "filename": "eat 3",
+   "frame": {
+    "x": 1312,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 250
+  },
+  {
+   "filename": "look_up 0",
+   "frame": {
+    "x": 1344,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 120
+  },
+  {
+   "filename": "look_up 1",
+   "frame": {
+    "x": 1376,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 120
+  },
+  {
+   "filename": "look_up 2",
+   "frame": {
+    "x": 1408,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 2000
+  },
+  {
+   "filename": "meow 0",
+   "frame": {
+    "x": 1440,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 100
+  },
+  {
+   "filename": "meow 1",
+   "frame": {
+    "x": 1472,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 500
+  },
+  {
+   "filename": "meow 2",
+   "frame": {
+    "x": 1504,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 200
+  },
+  {
+   "filename": "angry_swipe 0",
+   "frame": {
+    "x": 1536,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 200
+  },
+  {
+   "filename": "angry_swipe 1",
+   "frame": {
+    "x": 1568,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 150
+  },
+  {
+   "filename": "angry_swipe 2",
+   "frame": {
+    "x": 1600,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 250
+  },
+  {
+   "filename": "angry_swipe 3",
+   "frame": {
+    "x": 1632,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 400
+  },
+  {
+   "filename": "basket_back 0",
+   "frame": {
+    "x": 1664,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 1000
+  },
+  {
+   "filename": "basket_front 0",
+   "frame": {
+    "x": 1696,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 1000
+  }
+ ],
+ "meta": {
+  "app": "gen-placeholder-sprites",
+  "image": "cat.png",
+  "size": {
+   "w": 1728,
+   "h": 32
+  },
+  "frameTags": [
+   {
+    "name": "idle_sit",
+    "from": 0,
+    "to": 3,
+    "direction": "forward"
+   },
+   {
+    "name": "walk",
+    "from": 4,
+    "to": 7,
+    "direction": "forward"
+   },
+   {
+    "name": "lie_down",
+    "from": 8,
+    "to": 10,
+    "direction": "forward"
+   },
+   {
+    "name": "sleep",
+    "from": 11,
+    "to": 12,
+    "direction": "forward"
+   },
+   {
+    "name": "wake_up",
+    "from": 13,
+    "to": 18,
+    "direction": "forward"
+   },
+   {
+    "name": "petted",
+    "from": 19,
+    "to": 20,
+    "direction": "forward"
+   },
+   {
+    "name": "dragged",
+    "from": 21,
+    "to": 22,
+    "direction": "forward"
+   },
+   {
+    "name": "fall",
+    "from": 23,
+    "to": 24,
+    "direction": "forward"
+   },
+   {
+    "name": "land",
+    "from": 25,
+    "to": 27,
+    "direction": "forward"
+   },
+   {
+    "name": "groom",
+    "from": 28,
+    "to": 33,
+    "direction": "forward"
+   },
+   {
+    "name": "run",
+    "from": 34,
+    "to": 37,
+    "direction": "forward"
+   },
+   {
+    "name": "eat",
+    "from": 38,
+    "to": 41,
+    "direction": "forward"
+   },
+   {
+    "name": "look_up",
+    "from": 42,
+    "to": 44,
+    "direction": "forward"
+   },
+   {
+    "name": "meow",
+    "from": 45,
+    "to": 47,
+    "direction": "forward"
+   },
+   {
+    "name": "angry_swipe",
+    "from": 48,
+    "to": 51,
+    "direction": "forward"
+   },
+   {
+    "name": "basket_back",
+    "from": 52,
+    "to": 52,
+    "direction": "forward"
+   },
+   {
+    "name": "basket_front",
+    "from": 53,
+    "to": 53,
+    "direction": "forward"
+   }
+  ]
+ }
+}

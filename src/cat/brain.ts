@@ -1,0 +1,41 @@
+import { weightedPick } from "../engine/random";
+import type { Cat } from "./Cat";
+import type { StateName } from "./states";
+
+export type Brain = (cat: Cat) => StateName;
+
+/** Au-delà, on considère que l'utilisateur est absent (s). */
+export const USER_AWAY_SECONDS = 5 * 60;
+
+/** Bonus de sommeil selon l'heure : un chat est plus endormi le soir et la nuit. */
+export function nightBonus(hour: number): number {
+  if (hour >= 22 || hour < 7) return 0.8;
+  if (hour >= 19) return 0.3;
+  if (hour >= 13 && hour < 15) return 0.2; // sieste digestive
+  return 0;
+}
+
+/**
+ * Utility AI : chaque comportement reçoit un score selon les jauges et le contexte,
+ * puis tirage pondéré (pas toujours le max → imprévisible).
+ */
+export const utilityBrain: Brain = (cat) => {
+  if (cat.food) return "go_eat";
+  if (cat.basket) return "go_basket";
+  const { energy, hunger, mood, boredom } = cat.needs;
+  const away = cat.ctx.userIdle > USER_AWAY_SECONDS;
+
+  const scores: Partial<Record<StateName, number>> = {
+    lie_down: 0.1 + (1 - energy) * 2 + nightBonus(cat.ctx.hour) + (away ? 3 : 0),
+    walk: boredom * 1.2 + energy * 0.5 - (away ? 1 : 0),
+    groom: 0.3 + (mood > 0.6 ? 0.3 : 0),
+    idle: 0.5,
+    run: energy > 0.8 && !away ? 0.4 * boredom + 0.1 : 0,
+    meow: hunger > 0.7 ? hunger * 0.8 : 0,
+  };
+  // Évite de répéter trop souvent la même chose.
+  const current = cat.state.name;
+  if (scores[current] !== undefined) scores[current]! *= 0.4;
+
+  return weightedPick(cat.rng, scores as Record<StateName, number>);
+};
