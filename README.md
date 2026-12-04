@@ -44,8 +44,10 @@ npm run sprites       # régénère la spritesheet placeholder (assets/sprites/)
 Le chat apparaît au-dessus de la barre des tâches.
 
 - **Clic** : caresse (ronronne). Trop de caresses d'affilée → coup de patte.
-- **Double-clic** : miaou. **Glisser** : on l'attrape, il retombe.
-- **Clic droit** sur le chat ou **systray** : Nourrir, Panier (ne pas déranger 30 min), Taille (×2/×3/×4), Sons, Lancer au démarrage, Cacher… Survoler l'icône systray affiche ses jauges.
+- **Double-clic** : miaou. **Glisser** : on l'attrape ; lâché avec élan, il est lancé.
+- **Pelote** : attrape-la et lance-la ; elle rebondit, roule, tombe des fenêtres. Il la poursuit, la frappe de la patte, et bondit si tu la fais pendre au-dessus de lui.
+- Il se promène sur le **bord supérieur des fenêtres** (lâche-le dessus, ou il grimpe tout seul), et tombe si la fenêtre bouge ou se ferme.
+- **Clic droit** sur le chat ou **systray** : Nourrir, Jouer au laser (1 min), Lancer une pelote, Panier (ne pas déranger 30 min), Taille (×2/×3/×4), Pelage, Sons, Lancer au démarrage, Cacher… Survoler l'icône systray affiche ses jauges.
 - **Raccourci global** Cacher / Afficher : `Ctrl+Alt+M`, ou `Ctrl+Alt+Shift+M` / `Ctrl+Alt+K` si déjà pris par une autre app (le menu systray indique celui retenu).
 - Il **se cache tout seul** quand une app est en plein écran (jeu, film, présentation).
 - Relancer l'app alors qu'elle tourne déjà réaffiche simplement le chat (instance unique).

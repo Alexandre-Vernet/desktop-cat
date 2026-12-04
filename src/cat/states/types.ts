@@ -4,7 +4,9 @@ export type StateName =
   | "idle" | "walk" | "lie_down" | "sleep" | "wake_up"
   | "petted" | "dragged" | "fall" | "land"
   | "groom" | "run" | "look" | "meow" | "angry" | "go_eat" | "eat"
-  | "go_basket" | "basket";
+  | "go_basket" | "basket"
+  | "go_climb" | "climb" | "chase" | "pounce"
+  | "chase_ball" | "swat";
 
 export interface CatState {
   name: StateName;

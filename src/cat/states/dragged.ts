@@ -6,5 +6,6 @@ export const Dragged: CatState = {
   animation: "dragged",
   loop: true,
   interruptible: false,
+  enter: (cat) => { cat.surface = null; },
   update: () => null,
 };

@@ -16,6 +16,9 @@ const PALETTE = {
   b: [80, 130, 210], // gamelle
   d: [45, 75, 140], // gamelle ombre
   w: [190, 215, 250], // reflet
+  y: [222, 84, 120], // laine
+  z: [150, 46, 84], // laine sombre
+  h: [250, 170, 195], // reflet laine
   a: [176, 122, 66], // osier
   c: [112, 72, 36], // osier sombre
 };
@@ -108,6 +111,45 @@ const BASKET_BACK = ["...." + "c".repeat(18) + "....", "..cc" + "a".repeat(18) +
 const BASKET_FRONT = ["c".repeat(26), "c" + wicker(24, 0) + "c", "c" + wicker(24, 1) + "c", ".c" + wicker(22, 2) + "c.", ".." + "c".repeat(22) + ".."];
 Object.assign(ANIMS, { basket_back: [[[[BASKET_BACK, 3, 21]], 1000]], basket_front: [[[[BASKET_FRONT, 3, 27]], 1000]] });
 
+// Escalade : la marche tournée d'un quart de tour (tête en haut, ventre contre la fenêtre à droite).
+const rotateCCW = (pose) => {
+  const grid = Array.from({ length: CELL }, () => Array(CELL).fill("."));
+  for (const [part, px, py] of pose)
+    part.forEach((row, j) => [...row].forEach((c, k) => {
+      const x = px + k, y = py + j;
+      if (c !== "." && x >= 0 && y >= 0 && x < CELL && y < CELL) grid[CELL - 1 - x][y] = c;
+    }));
+  return [[grid.map((r) => r.join("")), 0, 0]];
+};
+Object.assign(ANIMS, {
+  climb: [[rotateCCW(walk(LEGS_A, 0, TAIL_A)), 140], [rotateCCW(walk(LEGS_B, 1, TAIL_A)), 140], [rotateCCW(walk(LEGS_A, 0, TAIL_B)), 140], [rotateCCW(walk(LEGS_B, 1, TAIL_B)), 140]],
+  jump: [[run(true, TAIL_RUN), 120], [run(true, TAIL_A), 120]],
+});
+
+// Coup de patte au ras du sol (pelote).
+Object.assign(ANIMS, {
+  swat: [[[...sit(), [PAW_UP, 19, 20]], 110], [[...sit(), [PAW_SWIPE, 19, 28]], 180], [sit(), 160]],
+});
+
+// Pelote de laine, 4 quarts de tour pour donner l'impression qu'elle roule.
+const YARN = [
+  "....zzzz....",
+  "..zzyyyyzz..",
+  ".zyyhyyyyyz.",
+  ".zyhyyzzyyz.",
+  "zyyyyzzyyyyz",
+  "zyyzyyyyzyyz",
+  "zyyzzyyyzzyz",
+  "zyyyyyzyyyyz",
+  ".zyyyzzyyyz.",
+  ".zzyyyyyyzz.",
+  "..zzyyyyzz..",
+  "....zzzz....",
+];
+const rot = (p) => p[0].split("").map((_, i) => p.map((row) => row[row.length - 1 - i]).join(""));
+const YARN_FRAMES = [YARN, rot(YARN), rot(rot(YARN)), rot(rot(rot(YARN)))];
+const TOY_ANIMS = { roll: YARN_FRAMES.map((f) => [[[f, 0, 0]], 1000]) };
+
 const BOWL_FULL = ["....kkkkkkkk....", "..kkkkkkkkkkkk..", ".bbbbbbbbbbbbbb.", ".bwbbbbbbbbbbbb.", "..bbbbbbbbbbbb..", "...dddddddddd..."];
 const BOWL_EMPTY = ["................", "................", ".bddddddddddddb.", ".bwbbbbbbbbbbbb.", "..bbbbbbbbbbbb..", "...dddddddddd..."];
 const BOWL_ANIMS = { full: [[[[BOWL_FULL, 0, 2]], 1000]], empty: [[[[BOWL_EMPTY, 0, 2]], 1000]] };
@@ -182,3 +224,4 @@ const outDir = path.resolve(import.meta.dirname, "../assets/sprites");
 fs.mkdirSync(outDir, { recursive: true });
 writeSheet("cat", CELL, CELL, ANIMS);
 writeSheet("bowl", 16, 8, BOWL_ANIMS);
+writeSheet("toy", 12, 12, TOY_ANIMS);

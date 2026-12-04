@@ -20,6 +20,11 @@ const ENERGY_RATE: Partial<Record<StateName, number>> = {
   walk: -1 / (10 * MIN),
   run: -1 / (2 * MIN),
   go_eat: -1 / (2 * MIN),
+  chase: -1 / (2 * MIN),
+  chase_ball: -1 / (2 * MIN),
+  swat: -1 / (2 * MIN),
+  pounce: -1 / MIN,
+  climb: -1 / (3 * MIN),
 };
 const ENERGY_DEFAULT = -1 / (30 * MIN);
 
@@ -34,6 +39,12 @@ const BOREDOM_RATE: Partial<Record<StateName, number>> = {
   petted: -1 / MIN,
   groom: 0,
   eat: 0,
+  chase: -1 / MIN,
+  chase_ball: -1 / MIN,
+  swat: -1 / MIN,
+  pounce: -1 / MIN,
+  climb: -1 / (2 * MIN),
+  go_climb: -1 / (2 * MIN),
 };
 const BOREDOM_DEFAULT = 0;
 
@@ -55,6 +66,7 @@ export const NEED_EVENTS = {
   petted: (n: Needs) => { n.mood = clamp(n.mood + 0.08); n.boredom = clamp(n.boredom - 0.1); },
   ate: (n: Needs) => { n.hunger = 0; n.mood = clamp(n.mood + 0.3); },
   annoyed: (n: Needs) => { n.mood = clamp(n.mood - 0.2); },
+  played: (n: Needs, amount = 0.2) => { n.mood = clamp(n.mood + amount); n.boredom = clamp(n.boredom - amount * 1.5); },
 };
 
 /** Ce qui s'est passé pendant que l'app était fermée : il a dormi… et il a faim. */

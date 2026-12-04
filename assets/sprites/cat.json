@@ -539,13 +539,103 @@
     "h": 32
    },
    "duration": 1000
+  },
+  {
+   "filename": "climb 0",
+   "frame": {
+    "x": 1728,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 140
+  },
+  {
+   "filename": "climb 1",
+   "frame": {
+    "x": 1760,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 140
+  },
+  {
+   "filename": "climb 2",
+   "frame": {
+    "x": 1792,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 140
+  },
+  {
+   "filename": "climb 3",
+   "frame": {
+    "x": 1824,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 140
+  },
+  {
+   "filename": "jump 0",
+   "frame": {
+    "x": 1856,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 120
+  },
+  {
+   "filename": "jump 1",
+   "frame": {
+    "x": 1888,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 120
+  },
+  {
+   "filename": "swat 0",
+   "frame": {
+    "x": 1920,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 110
+  },
+  {
+   "filename": "swat 1",
+   "frame": {
+    "x": 1952,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 180
+  },
+  {
+   "filename": "swat 2",
+   "frame": {
+    "x": 1984,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "duration": 160
   }
  ],
  "meta": {
   "app": "gen-placeholder-sprites",
   "image": "cat.png",
   "size": {
-   "w": 1728,
+   "w": 2016,
    "h": 32
   },
   "frameTags": [
@@ -649,6 +739,24 @@
     "name": "basket_front",
     "from": 53,
     "to": 53,
+    "direction": "forward"
+   },
+   {
+    "name": "climb",
+    "from": 54,
+    "to": 57,
+    "direction": "forward"
+   },
+   {
+    "name": "jump",
+    "from": 58,
+    "to": 59,
+    "direction": "forward"
+   },
+   {
+    "name": "swat",
+    "from": 60,
+    "to": 62,
     "direction": "forward"
    }
   ]

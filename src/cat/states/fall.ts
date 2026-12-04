@@ -1,16 +1,11 @@
-import { fallStep } from "../../engine/physics";
+import { airStep } from "../motion";
 import type { CatState } from "./types";
 
-/** Chute libre jusqu'au sol de l'écran sous lui. */
+/** En l'air (lâché, lancé, tombé d'une fenêtre) jusqu'à la première surface en dessous. */
 export const Fall: CatState = {
   name: "fall",
   animation: "fall",
   loop: true,
   interruptible: false,
-  enter: (cat) => { cat.vy = 0; },
-  update: (cat, dt) => {
-    const floor = cat.world.floorY(cat.x, cat.y);
-    if (cat.y > floor) cat.y = floor; // lâché sous le sol (ex. sur la barre des tâches)
-    return fallStep(cat, floor, dt, cat.unit) ? "land" : null;
-  },
+  update: (cat, dt) => (airStep(cat, dt) ? (cat.chase ? "chase" : "land") : null),
 };

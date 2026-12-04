@@ -7,13 +7,15 @@ export interface Saved {
   volume: number;
   /** Taille : un pixel du sprite = scale pixels logiques (2, 3 ou 4). */
   scale: number;
+  /** Pelage (voir src/coats.ts). */
+  coat: string;
   needs: Needs;
   /** Position horizontale du chat à la fermeture. */
   x: number | null;
   lastSeen: string | null;
 }
 
-const DEFAULTS: Saved = { sound: true, volume: 0.35, scale: 4, needs: defaultNeeds(), x: null, lastSeen: null };
+const DEFAULTS: Saved = { sound: true, volume: 0.35, scale: 4, coat: "roux", needs: defaultNeeds(), x: null, lastSeen: null };
 
 export async function openSettings() {
   const store = await load("settings.json", { autoSave: false, defaults: {} });

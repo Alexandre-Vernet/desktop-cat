@@ -87,6 +87,7 @@ describe("World multi-écrans", () => {
     );
     expect(w.floorY(100, 500)).toBe(1040 - 128);
     expect(w.floorY(2500, 500)).toBe(1200 - 128);
-    expect(w.bounds(2500, 500)).toEqual({ min: 1920, max: 1920 + 2560 - 128 });
+    // Les deux écrans se touchent : il peut marcher de l'un à l'autre.
+    expect(w.bounds(2500, 500)).toEqual({ min: 0, max: 1920 + 2560 - 128 });
   });
 });

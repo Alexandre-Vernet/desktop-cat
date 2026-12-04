@@ -8,6 +8,7 @@ import sheetJson from "../assets/sprites/cat.json";
 import type { BowlState } from "./bowl";
 import { Cat } from "./cat/Cat";
 import { applyAbsence } from "./cat/needs";
+import { COATS, DEFAULT_COAT, coatedSheet } from "./coats";
 import { drawEffects } from "./effects";
 import { attachInput } from "./engine/input";
 import { startLoop } from "./engine/loop";
@@ -15,13 +16,18 @@ import { between } from "./engine/random";
 import { loadImage, parseAseprite, type AsepriteJson, type Rect } from "./engine/sprite";
 import { openSettings } from "./settings";
 import { Sounds } from "./sound";
-import { getCursorPos, getIdleSeconds, getWorkAreas, moveWindow } from "./system/bridge";
+import { getCursorPos, getIdleSeconds, getWindowsRects, getWorkAreas, moveWindow } from "./system/bridge";
+import { Ball } from "./world/ball";
 import { World } from "./world/screens";
 
 const CELL = 32; // taille d'une frame du chat, en pixels du sprite
 const BOWL_W = 16; // taille de la gamelle, en pixels du sprite
 const BOWL_H = 8;
 const REST_SECONDS = 30 * 60;
+const PLAY_SECONDS = 60;
+const LASER_SIZE = 32; // fenêtre du point laser, en pixels logiques
+const TOY_CELL = 12; // pelote, en pixels du sprite
+const TOY_RADIUS = 5.5;
 const SCALES = [2, 3, 4];
 
 /** Journal de debug, en mode dev uniquement. */
@@ -38,15 +44,19 @@ let dpr = window.devicePixelRatio;
 let PX = Math.round(4 * dpr);
 
 async function boot() {
-  const [img, areas, size, settings, bowlWin] = await Promise.all([
+  const [img, areas, size, settings, bowlWin, laserWin, toyWin] = await Promise.all([
     loadImage(sheetUrl),
     getWorkAreas(),
     win.outerSize(),
     openSettings(),
     Window.getByLabel("bowl"),
+    Window.getByLabel("laser"),
+    Window.getByLabel("toy"),
   ]);
   const saved = settings.data;
   if (!SCALES.includes(saved.scale)) saved.scale = 4;
+  if (!COATS[saved.coat]) saved.coat = DEFAULT_COAT;
+  let sheet = coatedSheet(img, saved.coat);
   const world = new World(areas, size.width, size.height, PX);
   const anims = parseAseprite(sheetJson as AsepriteJson);
   const cat = new Cat(world, anims, Math.random, dpr);
@@ -61,7 +71,7 @@ async function boot() {
   const render = () => {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.imageSmoothingEnabled = false;
-    const layer = (r: Rect) => ctx.drawImage(img, r.x, r.y, r.w, r.h, 0, 0, CELL * PX, CELL * PX);
+    const layer = (r: Rect) => ctx.drawImage(sheet, r.x, r.y, r.w, r.h, 0, 0, CELL * PX, CELL * PX);
     ctx.save();
     if (cat.dir === -1) {
       ctx.translate(canvas.width, 0);
@@ -82,10 +92,14 @@ async function boot() {
     canvas.width = canvas.height = CELL * PX;
     canvas.style.width = canvas.style.height = `${(CELL * PX) / dpr}px`;
     await win.setSize(new PhysicalSize(CELL * PX, CELL * PX));
-    world.winW = world.winH = CELL * PX;
-    world.px = PX;
+    cat.resize(CELL * PX, CELL * PX, PX);
     cat.unit = dpr;
     await bowlWin?.setSize(new PhysicalSize(BOWL_W * PX, BOWL_H * PX));
+    await toyWin?.setSize(new PhysicalSize(TOY_CELL * PX, TOY_CELL * PX));
+    if (world.ball) {
+      world.ball.r = TOY_RADIUS * PX;
+      world.ball.unit = dpr;
+    }
     render();
   };
   // Le chat passe sur un écran avec une autre mise à l'échelle (125 %, 150 %…).
@@ -96,7 +110,7 @@ async function boot() {
   sounds.setEnabled(saved.sound);
   sounds.volume = saved.volume;
   cat.onStateChange = (from, to) => {
-    debug(`${from} → ${to}  x=${Math.round(cat.x)} basket=${JSON.stringify(cat.basket)}`);
+    debug(`${from} → ${to}  x=${Math.round(cat.x)} y=${Math.round(cat.y)} surface=${cat.surface?.id ?? "-"}`);
     if (to === "petted") sounds.startPurr();
     else if (from === "petted") sounds.stopPurr();
     if (to === "meow") sounds.meow();
@@ -116,6 +130,9 @@ async function boot() {
       sound: saved.sound,
       scale: saved.scale,
       resting: cat.resting,
+      playing: cat.playing,
+      ball: world.ball !== null,
+      coat: saved.coat,
       tooltip,
     }).catch(console.error);
   };
@@ -132,6 +149,57 @@ async function boot() {
     void syncTray();
   };
   const hide = () => invoke("set_user_hidden", { hidden: true });
+  const togglePlay = async () => {
+    if (cat.playing) cat.stopPlay();
+    else {
+      cat.play(PLAY_SECONDS);
+      await laserWin?.show();
+    }
+    void syncTray();
+  };
+  // --- Pelote ---------------------------------------------------------------------
+  let toyGrab = { dx: 0, dy: 0 };
+  let toyIgnoring = false;
+  let toyPos = { x: NaN, y: NaN };
+  const placeToy = async (b: Ball) => {
+    const half = (TOY_CELL * PX) / 2;
+    const p = { x: Math.round(b.x - half), y: Math.round(b.y - half) };
+    if (p.x === toyPos.x && p.y === toyPos.y) return;
+    toyPos = p;
+    await toyWin?.setPosition(new PhysicalPosition(p.x, p.y));
+  };
+  const toggleBall = async () => {
+    if (world.ball) {
+      world.ball = null;
+      await toyWin?.hide();
+    } else {
+      // Elle tombe du ciel, un peu à côté de lui, et roule vers lui.
+      const area = world.areaOf(cat.x, cat.y);
+      const catCenter = cat.x + world.winW / 2;
+      const side = cat.rng() < 0.5 ? -1 : 1;
+      const r = TOY_RADIUS * PX;
+      let x = catCenter + side * between(cat.rng, 250, 500) * dpr;
+      x = Math.min(Math.max(x, area.x + r), area.x + area.width - r);
+      const ball = new Ball(x, area.y + area.height * 0.35, r, dpr);
+      ball.kick(-side * between(cat.rng, 100, 300) * dpr, 0);
+      world.ball = ball;
+      toyPos = { x: NaN, y: NaN };
+      await placeToy(ball);
+      await toyWin?.setIgnoreCursorEvents(false);
+      toyIgnoring = false;
+      await toyWin?.show();
+    }
+    void syncTray();
+  };
+
+  const setCoat = (coat: string) => {
+    if (!COATS[coat]) return;
+    saved.coat = coat;
+    sheet = coatedSheet(img, coat);
+    render();
+    void syncTray();
+    void settings.save();
+  };
   let shortcut: string | null = null; // raccourci global retenu par Rust
 
   // --- Gamelle ---------------------------------------------------------------------
@@ -160,6 +228,12 @@ async function boot() {
   };
 
   cat.onEvent = async (e) => {
+    if (e === "swat") return sounds.pat();
+    if (e === "play_end") {
+      await laserWin?.hide();
+      void syncTray();
+      return;
+    }
     if (e !== "ate" || !bowlWin) return;
     await emitTo<BowlState>("bowl", "bowl:state", { full: false });
     bowlHideTimer = window.setTimeout(() => void bowlWin.hide(), 4000);
@@ -184,10 +258,20 @@ async function boot() {
         items: [
           { id: "ctx-feed", text: "Nourrir", action: () => void feed() },
           {
+            id: "ctx-play",
+            text: cat.playing ? "Arrêter de jouer" : "Jouer au laser (1 min)",
+            action: () => void togglePlay(),
+          },
+          {
             id: "ctx-nap",
             text: "Fais une sieste",
             enabled: cat.state.interruptible && !cat.sleeping,
             action: () => cat.go("lie_down"),
+          },
+          {
+            id: "ctx-ball",
+            text: world.ball ? "Ranger la pelote" : "Lancer une pelote",
+            action: () => void toggleBall(),
           },
           {
             id: "ctx-basket",
@@ -221,6 +305,17 @@ async function boot() {
   let visible = true;
   await listen("tray:feed", () => void feed());
   await listen("tray:basket", toggleRest);
+  await listen("tray:play", () => void togglePlay());
+  await listen("tray:ball", () => void toggleBall());
+  await listen("toy:grab", async () => {
+    const b = world.ball;
+    if (!b) return;
+    const c = await getCursorPos();
+    toyGrab = { dx: c.x - b.x, dy: c.y - b.y };
+    b.grab();
+  });
+  await listen("toy:release", () => world.ball?.release());
+  await listen<string>("tray:coat", (e) => setCoat(e.payload));
   await listen<boolean>("tray:sound", (e) => setSound(e.payload));
   await listen<number>("tray:scale", async (e) => {
     saved.scale = e.payload;
@@ -232,7 +327,11 @@ async function boot() {
   await listen<boolean>("visibility", (e) => {
     visible = e.payload;
     if (!visible) sounds.stopPurr();
-    else if (cat.food) void bowlWin?.show();
+    else {
+      if (cat.food) void bowlWin?.show();
+      if (cat.playing) void laserWin?.show();
+      if (world.ball) void toyWin?.show();
+    }
   });
 
   // Contexte lent : écrans, inactivité de l'utilisateur, heure, systray, sauvegarde.
@@ -244,6 +343,12 @@ async function boot() {
   await refreshContext();
   setInterval(refreshContext, 5000);
   setInterval(syncTray, 5000);
+  // Fenêtres ouvertes (plateformes) : 4 fois par seconde.
+  const refreshWindows = async () => {
+    if (visible) world.setWindows(await getWindowsRects());
+  };
+  await refreshWindows();
+  setInterval(() => void refreshWindows().catch(console.error), 250);
   setInterval(() => {
     saved.x = Math.round(cat.x);
     void settings.save();
@@ -260,7 +365,26 @@ async function boot() {
       const cursor = await getCursorPos();
       cat.ctx.cursor = cursor;
       if (cat.state.name === "dragged") cat.dragTo(cursor.x - grab.dx, cursor.y - grab.dy);
+
+      const ball = world.ball;
+      if (ball) {
+        if (ball.held) ball.holdAt(cursor.x - toyGrab.dx, cursor.y - toyGrab.dy);
+        ball.step(dt, world);
+        await placeToy(ball);
+        // Seule la pelote elle-même capte la souris, pas les coins de sa fenêtre.
+        const onBall = ball.held || Math.hypot(cursor.x - ball.x, cursor.y - ball.y) <= ball.r + 2;
+        if (onBall === toyIgnoring) {
+          toyIgnoring = !onBall;
+          await toyWin?.setIgnoreCursorEvents(toyIgnoring);
+        }
+      }
       cat.update(dt);
+
+      // Le point laser suit le curseur.
+      if (cat.playing && laserWin) {
+        const half = (LASER_SIZE * dpr) / 2;
+        void laserWin.setPosition(new PhysicalPosition(Math.round(cursor.x - half), Math.round(cursor.y - half)));
+      }
 
       if (cat.state.name === "eat" && (crunchClock -= dt) <= 0) {
         sounds.crunch();
@@ -269,13 +393,13 @@ async function boot() {
 
       render();
       if (Math.round(cat.x) !== lastPos.x || Math.round(cat.y) !== lastPos.y) {
-        lastPos = { x: Math.round(cat.x), y: Math.round(cat.y) }; 
-        
+        lastPos = { x: Math.round(cat.x), y: Math.round(cat.y) };
         await moveWindow(lastPos.x, lastPos.y);
       }
       await updateClickThrough(cursor);
     },
-    () => (!visible ? 2 : cat.sleeping ? 10 : 30),
+    // La pelote en mouvement mérite une animation fluide même si le chat dort.
+    () => (!visible ? 2 : cat.sleeping && !world.ball?.moving ? 10 : 30),
     (e) => debug(`erreur boucle : ${e}`),
   );
 

@@ -19,8 +19,11 @@ export function nightBonus(hour: number): number {
  * Utility AI : chaque comportement reçoit un score selon les jauges et le contexte,
  * puis tirage pondéré (pas toujours le max → imprévisible).
  */
+const canClimb = (cat: Cat) => cat.onFloor && cat.world.climbTargets(cat.x, cat.y).length > 0;
+
 export const utilityBrain: Brain = (cat) => {
   if (cat.food) return "go_eat";
+  if (cat.chase) return "chase";
   if (cat.basket) return "go_basket";
   const { energy, hunger, mood, boredom } = cat.needs;
   const away = cat.ctx.userIdle > USER_AWAY_SECONDS;
@@ -32,6 +35,10 @@ export const utilityBrain: Brain = (cat) => {
     idle: 0.5,
     run: energy > 0.8 && !away ? 0.4 * boredom + 0.1 : 0,
     meow: hunger > 0.7 ? hunger * 0.8 : 0,
+    // Escalader une fenêtre : quand il s'ennuie, a de l'énergie et qu'il y en a une à portée.
+    // Aller taper dans la pelote qui traîne.
+    chase_ball: cat.ballAvailable && !away && energy > 0.3 ? 0.1 + boredom * 0.6 : 0,
+    go_climb: canClimb(cat) && !away && energy > 0.4 ? 0.15 + boredom * 0.5 : 0,
   };
   // Évite de répéter trop souvent la même chose.
   const current = cat.state.name;

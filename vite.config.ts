@@ -13,7 +13,10 @@ export default defineConfig({
     target: "es2022",
     outDir: "dist",
     rollupOptions: {
-      input: { main: resolve(__dirname, "index.html"), bowl: resolve(__dirname, "bowl.html") },
+      input: { main: resolve(__dirname, "index.html"), bowl: resolve(__dirname, "bowl.html"),
+        laser: resolve(__dirname, "laser.html"),
+        toy: resolve(__dirname, "toy.html"),
+      },
     },
   },
 });

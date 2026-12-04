@@ -152,6 +152,23 @@ export class Sounds {
     }
   }
 
+  /** Petit « pok » mat : coup de patte dans la pelote. */
+  pat() {
+    if (!this.enabled) return;
+    const ac = this.ctx();
+    const t = ac.currentTime;
+    const osc = ac.createOscillator();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(320, t);
+    osc.frequency.exponentialRampToValueAtTime(120, t + 0.08);
+    const env = this.out(ac, 0);
+    env.gain.setValueAtTime(this.volume * 0.8, t);
+    env.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+    osc.connect(env);
+    osc.start(t);
+    osc.stop(t + 0.13);
+  }
+
   setEnabled(on: boolean) {
     this.enabled = on;
     if (!on) this.stopPurr();

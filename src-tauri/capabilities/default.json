@@ -4,7 +4,9 @@
   "description": "Permissions des fenêtres du chat et de la gamelle",
   "windows": [
     "cat",
-    "bowl"
+    "bowl",
+    "laser",
+    "toy"
   ],
   "permissions": [
     "core:default",

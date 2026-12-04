@@ -23,6 +23,16 @@ const SHORTCUTS: [(Modifiers, Code, &str); 3] = [
 /// Tailles proposées : un pixel du sprite = N pixels logiques.
 const SCALES: [u32; 3] = [2, 3, 4];
 
+/// Pelages proposés (id, libellé) — les couleurs sont définies côté front (src/coats.ts).
+const COATS: [(&str, &str); 6] = [
+    ("roux", "Roux"),
+    ("noir", "Noir"),
+    ("gris", "Gris"),
+    ("blanc", "Blanc"),
+    ("creme", "Crème"),
+    ("chocolat", "Chocolat"),
+];
+
 /// Le chat est visible si l'utilisateur ne l'a pas caché ET qu'aucune app n'est en plein écran.
 #[derive(Default)]
 struct Visibility {
@@ -41,6 +51,9 @@ struct TrayItems {
     sound: CheckMenuItem<Wry>,
     basket: MenuItem<Wry>,
     scales: Vec<(u32, CheckMenuItem<Wry>)>,
+    coats: Vec<(&'static str, CheckMenuItem<Wry>)>,
+    play: MenuItem<Wry>,
+    ball: MenuItem<Wry>,
 }
 
 fn apply_visibility(app: &AppHandle) {
@@ -58,8 +71,10 @@ fn apply_visibility(app: &AppHandle) {
             let _ = cat.set_always_on_top(true);
         } else {
             let _ = cat.hide();
-            if let Some(bowl) = app.get_webview_window("bowl") {
-                let _ = bowl.hide();
+            for label in ["bowl", "laser", "toy"] {
+                if let Some(w) = app.get_webview_window(label) {
+                    let _ = w.hide();
+                }
             }
         }
     }
@@ -105,6 +120,9 @@ fn set_tray_state(
     sound: bool,
     scale: u32,
     resting: bool,
+    playing: bool,
+    ball: bool,
+    coat: String,
     tooltip: String,
 ) -> Result<(), String> {
     let items = app.state::<Mutex<TrayItems>>();
@@ -117,6 +135,17 @@ fn set_tray_state(
     items
         .basket
         .set_text(if resting { "Sortir du panier" } else { "Panier — ne pas déranger (30 min)" })
+        .map_err(err)?;
+    for (id, item) in &items.coats {
+        item.set_checked(*id == coat).map_err(err)?;
+    }
+    items
+        .play
+        .set_text(if playing { "Arrêter de jouer" } else { "Jouer au laser (1 min)" })
+        .map_err(err)?;
+    items
+        .ball
+        .set_text(if ball { "Ranger la pelote" } else { "Lancer une pelote" })
         .map_err(err)?;
     if let Some(tray) = app.tray_by_id("main") {
         tray.set_tooltip(Some(tooltip)).map_err(err)?;
@@ -148,6 +177,7 @@ fn main() {
             system::get_work_areas,
             system::get_cursor_pos,
             system::get_idle_seconds,
+            system::get_windows_rects,
             set_tray_state,
             set_user_hidden,
             ready,
@@ -156,9 +186,16 @@ fn main() {
         .setup(|app| {
             let cat = app.get_webview_window("cat").expect("fenêtre 'cat' absente");
             system::make_non_activating(&cat);
-            if let Some(bowl) = app.get_webview_window("bowl") {
-                system::make_non_activating(&bowl);
-                bowl.set_ignore_cursor_events(true)?;
+            // Gamelle et point laser : décor, les clics les traversent.
+            for label in ["bowl", "laser"] {
+                if let Some(w) = app.get_webview_window(label) {
+                    system::make_non_activating(&w);
+                    w.set_ignore_cursor_events(true)?;
+                }
+            }
+            // Pelote : ne vole pas le focus, mais reste attrapable.
+            if let Some(w) = app.get_webview_window("toy") {
+                system::make_non_activating(&w);
             }
 
             // Raccourci global : le premier qui n'est pas déjà pris par une autre app.
@@ -187,6 +224,18 @@ fn main() {
             let size_refs: Vec<&dyn tauri::menu::IsMenuItem<Wry>> =
                 scale_items.iter().map(|(_, i)| i as &dyn tauri::menu::IsMenuItem<Wry>).collect();
             let size = Submenu::with_items(app, "Taille", true, &size_refs)?;
+            let coat_items = COATS
+                .iter()
+                .map(|(id, label)| {
+                    CheckMenuItem::with_id(app, format!("coat:{id}"), *label, true, *id == "roux", None::<&str>)
+                        .map(|item| (*id, item))
+                })
+                .collect::<Result<Vec<_>, _>>()?;
+            let coat_refs: Vec<&dyn tauri::menu::IsMenuItem<Wry>> =
+                coat_items.iter().map(|(_, i)| i as &dyn tauri::menu::IsMenuItem<Wry>).collect();
+            let coat = Submenu::with_items(app, "Pelage", true, &coat_refs)?;
+            let play = MenuItem::with_id(app, "play", "Jouer au laser (1 min)", true, None::<&str>)?;
+            let ball = MenuItem::with_id(app, "ball", "Lancer une pelote", true, None::<&str>)?;
             let sound = CheckMenuItem::with_id(app, "sound", "Sons", true, true, None::<&str>)?;
             let autostart_on = app.autolaunch().is_enabled().unwrap_or(false);
             let autostart = CheckMenuItem::with_id(app, "autostart", "Lancer au démarrage", true, autostart_on, None::<&str>)?;
@@ -196,9 +245,12 @@ fn main() {
                 app,
                 &[
                     &feed,
+                    &play,
+                    &ball,
                     &basket,
                     &PredefinedMenuItem::separator(app)?,
                     &size,
+                    &coat,
                     &sound,
                     &autostart,
                     &toggle,
@@ -211,6 +263,9 @@ fn main() {
                 sound: sound.clone(),
                 basket: basket.clone(),
                 scales: scale_items.clone(),
+                coats: coat_items.clone(),
+                play: play.clone(),
+                ball: ball.clone(),
             }));
 
             TrayIconBuilder::with_id("main")
@@ -223,6 +278,8 @@ fn main() {
                     "toggle" => toggle_user_hidden(app),
                     "feed" => { let _ = app.emit("tray:feed", ()); }
                     "basket" => { let _ = app.emit("tray:basket", ()); }
+                    "play" => { let _ = app.emit("tray:play", ()); }
+                    "ball" => { let _ = app.emit("tray:ball", ()); }
                     "sound" => {
                         // La case vient d'être basculée par le clic.
                         let _ = app.emit("tray:sound", sound.is_checked().unwrap_or(true));
@@ -238,6 +295,8 @@ fn main() {
                     id => {
                         if let Some(s) = id.strip_prefix("scale:").and_then(|s| s.parse::<u32>().ok()) {
                             let _ = app.emit("tray:scale", s);
+                        } else if let Some(c) = id.strip_prefix("coat:") {
+                            let _ = app.emit("tray:coat", c.to_string());
                         }
                     }
                 })
@@ -258,7 +317,7 @@ fn main() {
                         }
                     }
                     if tick % 5 == 0 {
-                        for label in ["cat", "bowl"] {
+                        for label in ["cat", "bowl", "laser", "toy"] {
                             if let Some(w) = handle.get_webview_window(label) {
                                 if w.is_visible().unwrap_or(false) {
                                     let _ = w.set_always_on_top(true);

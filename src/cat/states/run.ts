@@ -16,7 +16,7 @@ export const Run: CatState = {
   update: (cat, dt) => {
     if (cat.rng() < 0.4 * dt) cat.dir = cat.dir === 1 ? -1 : 1; // demi-tours imprévisibles
     cat.x += cat.dir * RUN_SPEED * cat.unit * dt;
-    const { min, max } = cat.world.bounds(cat.x, cat.y);
+    const { min, max } = cat.world.walkBounds(cat.surface, cat.x, cat.y);
     if (cat.x <= min) { cat.x = min; cat.dir = 1; }
     if (cat.x >= max) { cat.x = max; cat.dir = -1; }
     return cat.timer <= 0 ? "idle" : null;

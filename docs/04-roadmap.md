@@ -40,11 +40,12 @@
 🎉 **= Version 1.0**
 
 ## Phase 4 — Le chat explore (P2)
-- [ ] Marcher sur le bord supérieur des fenêtres
-- [ ] Tomber quand la fenêtre bouge/se ferme
-- [ ] Passer d'un écran à l'autre
-- [ ] Mode jeu laser (CHASE) amélioré, pelote avec physique
-- [ ] Pelages (palettes)
+- [x] Marcher sur le bord supérieur des fenêtres (+ escalade, lancer avec élan)
+- [x] Tomber quand la fenêtre bouge/se ferme
+- [x] Passer d'un écran à l'autre (couvert par tests, pas testé en vrai)
+- [x] Mode jeu laser (CHASE)
+- [x] Pelote avec physique (lancer, rebonds, roulement ; il la poursuit et la frappe)
+- [x] Pelages (palettes)
 
 ## Phase 5 — Bonus (P3)
 - Plusieurs chats, rappels de pause/Pomodoro, réactions système, bulles de texte…

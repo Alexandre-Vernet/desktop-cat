@@ -1,5 +1,6 @@
-import { RUN_SPEED } from "./run";
 import type { Cat } from "../Cat";
+import { hopOff, moveToward } from "../motion";
+import { RUN_SPEED } from "./run";
 import type { CatState } from "./types";
 
 /** Durée maximale du trajet jusqu'au panier (s), même sur un écran ultra-large. */
@@ -10,7 +11,7 @@ const target = (cat: Cat) => {
   return cat.basket?.side === -1 ? min : max;
 };
 
-/** Court jusqu'à son panier, dans le coin le plus proche de l'écran. */
+/** Court jusqu'à son panier, posé au sol dans le coin le plus proche de l'écran. */
 export const GoBasket: CatState = {
   name: "go_basket",
   animation: "run",
@@ -21,14 +22,13 @@ export const GoBasket: CatState = {
   },
   update: (cat, dt) => {
     if (!cat.basket) return "idle";
-    const dx = target(cat) - cat.x;
-    const step = cat.basket.speed * dt;
-    if (Math.abs(dx) <= step) {
-      cat.x += dx;
-      return "basket";
+    const r = moveToward(cat, target(cat), cat.basket.speed, dt);
+    if (r === "dropped") return "fall";
+    if (r !== "arrived") return null;
+    if (cat.surface?.kind === "window") {
+      hopOff(cat);
+      return "fall";
     }
-    cat.dir = dx > 0 ? 1 : -1;
-    cat.x += cat.dir * step;
-    return null;
+    return "basket";
   },
 };

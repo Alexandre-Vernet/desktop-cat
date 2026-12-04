@@ -95,8 +95,10 @@ describe("panier : coin le plus proche, écran ultra-large", () => {
 describe("taille / DPI", () => {
   it("le sol suit la taille de la fenêtre", () => {
     const { cat, world } = makeCat(() => "idle");
-    world.winW = world.winH = 64;
+    cat.resize(64, 64, 2);
+    expect(world.winW).toBe(64);
     run(cat, 0.1);
     expect(cat.y).toBe(1040 - 64);
+    expect(cat.state.name).not.toBe("fall");
   });
 });
