@@ -22,7 +22,7 @@ export const Walk: CatState = {
     const { min, max } = cat.world.walkBounds(cat.surface, cat.x, cat.y);
     if (cat.x <= min || cat.x >= max) {
       cat.x = Math.min(Math.max(cat.x, min), max);
-      if (cat.surface?.kind === "window" && cat.rng() < HOP_DOWN_CHANCE) {
+      if (cat.surface && cat.surface.kind !== "floor" && cat.rng() < HOP_DOWN_CHANCE) {
         hopOff(cat);
         return "fall";
       }

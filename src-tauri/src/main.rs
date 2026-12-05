@@ -33,6 +33,12 @@ const COATS: [(&str, &str); 6] = [
     ("chocolat", "Chocolat"),
 ];
 
+/// Emplacements de l'arbre à chat (id, libellé).
+const TREES: [(&str, &str); 3] = [("left", "À gauche"), ("right", "À droite"), ("off", "Pas d'arbre")];
+
+/// Fenêtres annexes, cachées avec le chat.
+const ANNEXES: [&str; 6] = ["bowl", "laser", "toy", "tree", "butterfly", "bubble"];
+
 /// Le chat est visible si l'utilisateur ne l'a pas caché ET qu'aucune app n'est en plein écran.
 #[derive(Default)]
 struct Visibility {
@@ -52,6 +58,7 @@ struct TrayItems {
     basket: MenuItem<Wry>,
     scales: Vec<(u32, CheckMenuItem<Wry>)>,
     coats: Vec<(&'static str, CheckMenuItem<Wry>)>,
+    trees: Vec<(&'static str, CheckMenuItem<Wry>)>,
     play: MenuItem<Wry>,
     ball: MenuItem<Wry>,
 }
@@ -71,7 +78,7 @@ fn apply_visibility(app: &AppHandle) {
             let _ = cat.set_always_on_top(true);
         } else {
             let _ = cat.hide();
-            for label in ["bowl", "laser", "toy"] {
+            for label in ANNEXES {
                 if let Some(w) = app.get_webview_window(label) {
                     let _ = w.hide();
                 }
@@ -107,6 +114,14 @@ fn ready(app: AppHandle) -> Option<String> {
     app.state::<ShortcutLabel>().0.map(String::from)
 }
 
+/// Place l'arbre à chat au niveau du bureau, derrière toutes les fenêtres.
+#[tauri::command]
+fn tree_to_desktop(app: AppHandle) {
+    if let Some(w) = app.get_webview_window("tree") {
+        system::keep_on_desktop(&w);
+    }
+}
+
 /// Journal de debug du front (visible dans le terminal de `npm run tauri dev`).
 #[tauri::command]
 fn debug_log(line: String) {
@@ -123,6 +138,7 @@ fn set_tray_state(
     playing: bool,
     ball: bool,
     coat: String,
+    tree: String,
     tooltip: String,
 ) -> Result<(), String> {
     let items = app.state::<Mutex<TrayItems>>();
@@ -138,6 +154,9 @@ fn set_tray_state(
         .map_err(err)?;
     for (id, item) in &items.coats {
         item.set_checked(*id == coat).map_err(err)?;
+    }
+    for (id, item) in &items.trees {
+        item.set_checked(*id == tree).map_err(err)?;
     }
     items
         .play
@@ -180,22 +199,25 @@ fn main() {
             system::get_windows_rects,
             set_tray_state,
             set_user_hidden,
+            tree_to_desktop,
             ready,
             debug_log,
         ])
         .setup(|app| {
             let cat = app.get_webview_window("cat").expect("fenêtre 'cat' absente");
             system::make_non_activating(&cat);
-            // Gamelle et point laser : décor, les clics les traversent.
-            for label in ["bowl", "laser"] {
+            // Gamelle, point laser, arbre, papillon : décor, les clics les traversent.
+            for label in ["bowl", "laser", "tree", "butterfly"] {
                 if let Some(w) = app.get_webview_window(label) {
                     system::make_non_activating(&w);
                     w.set_ignore_cursor_events(true)?;
                 }
             }
-            // Pelote : ne vole pas le focus, mais reste attrapable.
-            if let Some(w) = app.get_webview_window("toy") {
-                system::make_non_activating(&w);
+            // Pelote et bulle d'accueil : ne volent pas le focus, mais restent cliquables.
+            for label in ["toy", "bubble"] {
+                if let Some(w) = app.get_webview_window(label) {
+                    system::make_non_activating(&w);
+                }
             }
 
             // Raccourci global : le premier qui n'est pas déjà pris par une autre app.
@@ -234,12 +256,23 @@ fn main() {
             let coat_refs: Vec<&dyn tauri::menu::IsMenuItem<Wry>> =
                 coat_items.iter().map(|(_, i)| i as &dyn tauri::menu::IsMenuItem<Wry>).collect();
             let coat = Submenu::with_items(app, "Pelage", true, &coat_refs)?;
+            let tree_items = TREES
+                .iter()
+                .map(|(id, label)| {
+                    CheckMenuItem::with_id(app, format!("tree:{id}"), *label, true, *id == "right", None::<&str>)
+                        .map(|item| (*id, item))
+                })
+                .collect::<Result<Vec<_>, _>>()?;
+            let tree_refs: Vec<&dyn tauri::menu::IsMenuItem<Wry>> =
+                tree_items.iter().map(|(_, i)| i as &dyn tauri::menu::IsMenuItem<Wry>).collect();
+            let tree = Submenu::with_items(app, "Arbre à chat", true, &tree_refs)?;
+            let help = MenuItem::with_id(app, "help", "Aide…", true, None::<&str>)?;
             let play = MenuItem::with_id(app, "play", "Jouer au laser (1 min)", true, None::<&str>)?;
             let ball = MenuItem::with_id(app, "ball", "Lancer une pelote", true, None::<&str>)?;
             let sound = CheckMenuItem::with_id(app, "sound", "Sons", true, true, None::<&str>)?;
             let autostart_on = app.autolaunch().is_enabled().unwrap_or(false);
             let autostart = CheckMenuItem::with_id(app, "autostart", "Lancer au démarrage", true, autostart_on, None::<&str>)?;
-            let toggle = MenuItem::with_id(app, "toggle", "Cacher / Afficher", true, shortcut_label)?;
+            let toggle = MenuItem::with_id(app, "toggle", "Cacher / Afficher Pixel", true, shortcut_label)?;
             let quit = MenuItem::with_id(app, "quit", "Quitter", true, None::<&str>)?;
             let menu = Menu::with_items(
                 app,
@@ -251,9 +284,11 @@ fn main() {
                     &PredefinedMenuItem::separator(app)?,
                     &size,
                     &coat,
+                    &tree,
                     &sound,
                     &autostart,
                     &toggle,
+                    &help,
                     &PredefinedMenuItem::separator(app)?,
                     &quit,
                 ],
@@ -264,13 +299,14 @@ fn main() {
                 basket: basket.clone(),
                 scales: scale_items.clone(),
                 coats: coat_items.clone(),
+                trees: tree_items.clone(),
                 play: play.clone(),
                 ball: ball.clone(),
             }));
 
             TrayIconBuilder::with_id("main")
                 .icon(app.default_window_icon().unwrap().clone())
-                .tooltip("Desktop Cat")
+                .tooltip("Pixel")
                 .menu(&menu)
                 .show_menu_on_left_click(true)
                 .on_menu_event(move |app, event| match event.id.as_ref() {
@@ -280,6 +316,7 @@ fn main() {
                     "basket" => { let _ = app.emit("tray:basket", ()); }
                     "play" => { let _ = app.emit("tray:play", ()); }
                     "ball" => { let _ = app.emit("tray:ball", ()); }
+                    "help" => { let _ = app.emit("tray:help", ()); }
                     "sound" => {
                         // La case vient d'être basculée par le clic.
                         let _ = app.emit("tray:sound", sound.is_checked().unwrap_or(true));
@@ -297,12 +334,14 @@ fn main() {
                             let _ = app.emit("tray:scale", s);
                         } else if let Some(c) = id.strip_prefix("coat:") {
                             let _ = app.emit("tray:coat", c.to_string());
+                        } else if let Some(t) = id.strip_prefix("tree:") {
+                            let _ = app.emit("tray:tree", t.to_string());
                         }
                     }
                 })
                 .build(app)?;
 
-            // Thread de fond : plein écran (toutes les 2 s) et always-on-top (toutes les 5 s).
+            // Thread de fond : plein écran et arbre au niveau du bureau (toutes les 2 s), always-on-top (toutes les 5 s).
             let handle = app.handle().clone();
             std::thread::spawn(move || {
                 let mut tick: u32 = 0;
@@ -315,9 +354,14 @@ fn main() {
                         if vis.fullscreen.swap(fs, Ordering::SeqCst) != fs {
                             apply_visibility(&handle);
                         }
+                        if let Some(w) = handle.get_webview_window("tree") {
+                            if w.is_visible().unwrap_or(false) {
+                                system::keep_on_desktop(&w);
+                            }
+                        }
                     }
                     if tick % 5 == 0 {
-                        for label in ["cat", "bowl", "laser", "toy"] {
+                        for label in ["cat", "bowl", "laser", "toy", "butterfly", "bubble"] {
                             if let Some(w) = handle.get_webview_window(label) {
                                 if w.is_visible().unwrap_or(false) {
                                     let _ = w.set_always_on_top(true);

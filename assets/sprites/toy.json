@@ -42,7 +42,7 @@
   }
  ],
  "meta": {
-  "app": "gen-placeholder-sprites",
+  "app": "gen-sprites",
   "image": "toy.png",
   "size": {
    "w": 48,

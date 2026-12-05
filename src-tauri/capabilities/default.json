@@ -1,12 +1,15 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Permissions des fenêtres du chat et de la gamelle",
+  "description": "Permissions des fenêtres de Pixel et de ses objets",
   "windows": [
     "cat",
     "bowl",
     "laser",
-    "toy"
+    "toy",
+    "tree",
+    "butterfly",
+    "bubble"
   ],
   "permissions": [
     "core:default",

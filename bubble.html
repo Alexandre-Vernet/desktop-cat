@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Pixel</title>
+    <style>
+      html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; user-select: none; }
+      body { font: 13px/1.4 "Segoe UI", system-ui, sans-serif; color: #3b2a20; }
+      .bubble {
+        position: absolute; inset: 4px 4px 18px 4px;
+        background: #fffaf2; border: 3px solid #3b2a20; border-radius: 14px;
+        box-shadow: 3px 3px 0 rgba(59, 42, 32, 0.25);
+        padding: 10px 14px 10px; box-sizing: border-box;
+        display: flex; flex-direction: column;
+      }
+      /* La pointe de la bulle, vers le chat. */
+      .bubble::after, .bubble::before {
+        content: ""; position: absolute; left: var(--tail, 50%); transform: translateX(-50%);
+        border-style: solid; border-color: transparent;
+      }
+      .bubble::before { bottom: -17px; border-width: 15px 11px 0; border-top-color: #3b2a20; }
+      .bubble::after { bottom: -11px; border-width: 11px 7px 0; border-top-color: #fffaf2; }
+      h1 { font-size: 15px; margin: 0 0 6px; }
+      ul { margin: 0; padding: 0; list-style: none; flex: 1; }
+      li { margin: 2px 0; }
+      b { color: #b4561c; }
+      kbd { font: 11px "Cascadia Mono", Consolas, monospace; background: #f1e6d6; border: 1px solid #cdb79c; border-radius: 4px; padding: 0 4px; }
+      button {
+        align-self: flex-end; margin-top: 6px;
+        font: 600 13px "Segoe UI", system-ui, sans-serif; color: #fff; background: #e8913a;
+        border: 2px solid #3b2a20; border-radius: 8px; padding: 3px 14px; cursor: pointer;
+      }
+      button:hover { background: #f0a457; }
+    </style>
+  </head>
+  <body>
+    <div class="bubble" id="bubble">
+      <h1>Miaou ! Moi, c'est Pixel 🐾</h1>
+      <ul>
+        <li><b>Clic</b> : une caresse (trop, et je griffe !)</li>
+        <li><b>Double-clic</b> : je miaule</li>
+        <li><b>Glisser</b> : tu m'attrapes… et tu peux me lancer</li>
+        <li><b>Clic droit</b> : me nourrir, jouer, la pelote, le panier</li>
+        <li><b>Icône près de l'horloge</b> : taille, pelage, arbre à chat…</li>
+        <li id="shortcut"></li>
+      </ul>
+      <button id="ok">Compris !</button>
+    </div>
+    <script type="module" src="/src/bubble.ts"></script>
+  </body>
+</html>

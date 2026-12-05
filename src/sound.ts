@@ -169,6 +169,25 @@ export class Sounds {
     osc.stop(t + 0.13);
   }
 
+  /** Griffes sur le sisal : un frottement rêche, bref. */
+  scratch() {
+    if (!this.enabled) return;
+    const ac = this.ctx();
+    const t = ac.currentTime;
+    const src = this.noiseSource(ac);
+    const bp = ac.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.Q.value = 1.2;
+    bp.frequency.setValueAtTime(1800 + Math.random() * 600, t);
+    bp.frequency.linearRampToValueAtTime(900, t + 0.18);
+    const env = this.out(ac, 0);
+    env.gain.linearRampToValueAtTime(this.volume * 0.35, t + 0.03);
+    env.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+    src.connect(bp).connect(env);
+    src.start(t, Math.random());
+    src.stop(t + 0.22);
+  }
+
   setEnabled(on: boolean) {
     this.enabled = on;
     if (!on) this.stopPurr();

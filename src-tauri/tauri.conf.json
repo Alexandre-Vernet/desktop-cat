@@ -14,7 +14,7 @@
     "windows": [
       {
         "label": "cat",
-        "title": "Desktop Cat",
+        "title": "Pixel",
         "width": 128,
         "height": 128,
         "transparent": true,
@@ -74,6 +74,54 @@
         "focus": false,
         "visible": false,
         "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required"
+      },
+      {
+        "label": "tree",
+        "title": "Arbre à chat",
+        "url": "tree.html",
+        "width": 224,
+        "height": 336,
+        "transparent": true,
+        "decorations": false,
+        "alwaysOnTop": false,
+        "skipTaskbar": true,
+        "resizable": false,
+        "shadow": false,
+        "focus": false,
+        "visible": false,
+        "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required"
+      },
+      {
+        "label": "butterfly",
+        "title": "Papillon",
+        "url": "butterfly.html",
+        "width": 36,
+        "height": 28,
+        "transparent": true,
+        "decorations": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "resizable": false,
+        "shadow": false,
+        "focus": false,
+        "visible": false,
+        "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required"
+      },
+      {
+        "label": "bubble",
+        "title": "Pixel",
+        "url": "bubble.html",
+        "width": 340,
+        "height": 270,
+        "transparent": true,
+        "decorations": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "resizable": false,
+        "shadow": false,
+        "focus": false,
+        "visible": false,
+        "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required"
       }
     ],
     "security": {
@@ -91,7 +139,7 @@
       "icons/icon.ico"
     ],
     "shortDescription": "Un petit chat qui vit sur ton bureau",
-    "longDescription": "Un chat animé qui se balade sur la barre des tâches, dort, se laisse caresser et nourrir.",
+    "longDescription": "Pixel, un chat animé qui vit sur ton bureau : il se balade, grimpe sur les fenêtres et son arbre à chat, dort, se laisse caresser, nourrir et joue.",
     "category": "Entertainment",
     "windows": {
       "nsis": {

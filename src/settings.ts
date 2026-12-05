@@ -1,6 +1,7 @@
 // Persistance (tauri-plugin-store → %APPDATA%/fr.desktopcat.app/settings.json).
 import { load } from "@tauri-apps/plugin-store";
 import { defaultNeeds, type Needs } from "./cat/needs";
+import type { TreeSide } from "./world/tree";
 
 export interface Saved {
   sound: boolean;
@@ -13,9 +14,13 @@ export interface Saved {
   /** Position horizontale du chat à la fermeture. */
   x: number | null;
   lastSeen: string | null;
+  /** Arbre à chat : coin de l'écran, ou « off ». */
+  tree: TreeSide;
+  /** La bulle d'accueil a déjà été lue. */
+  welcomed: boolean;
 }
 
-const DEFAULTS: Saved = { sound: true, volume: 0.35, scale: 4, coat: "roux", needs: defaultNeeds(), x: null, lastSeen: null };
+const DEFAULTS: Saved = { sound: true, volume: 0.35, scale: 4, coat: "roux", needs: defaultNeeds(), x: null, lastSeen: null, tree: "right", welcomed: false };
 
 export async function openSettings() {
   const store = await load("settings.json", { autoSave: false, defaults: {} });

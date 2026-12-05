@@ -22,7 +22,7 @@
   }
  ],
  "meta": {
-  "app": "gen-placeholder-sprites",
+  "app": "gen-sprites",
   "image": "bowl.png",
   "size": {
    "w": 32,

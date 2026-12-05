@@ -24,7 +24,7 @@ export interface CatContext {
   hour: number;
 }
 
-export type CatEvent = "ate" | "play_end" | "swat";
+export type CatEvent = "ate" | "play_end" | "swat" | "pompon";
 
 export class Cat {
   /** Position de la fenêtre, en pixels physiques de l'écran virtuel. */
@@ -62,6 +62,15 @@ export class Cat {
   /** Pas d'intérêt pour la pelote avant cet instant (horloge interne). */
   private nextBallAt = 0;
   nextPounceAt = 0;
+  /** Un saut vers un étage de l'arbre est en cours. */
+  leaping = false;
+  /** Poursuite du papillon : jusqu'à quand il insiste, et pas de nouvel intérêt avant nextFlyAt. */
+  flyChaseUntil = 0;
+  private nextFlyAt = 0;
+  /** L'arbre s'est révélé inaccessible (autre écran…) : on n'y retourne pas avant cet instant. */
+  private treeBlockedUntil = 0;
+  /** Pendant l'accueil : il reste tranquille à côté de sa bulle. */
+  calm = false;
   private lastDragAt = 0;
 
   constructor(
@@ -145,7 +154,8 @@ export class Cat {
     if (this.food) return this.go("go_eat");
     if (this.chase) return this.go("chase");
     if (this.ballCatchesEye()) return this.go("chase_ball");
-    if (this.basket) return this.go("go_basket");
+    if (this.flyCatchesEye()) return this.go("chase_fly");
+    if (this.basket) return this.go(this.restTarget());
 
     const c = this.ctx.cursor;
     if (c && this.state.name !== "look" && this.clock >= this.nextLookAt) {
@@ -174,6 +184,46 @@ export class Cat {
   /** Il a assez joué avec la pelote pour un moment. */
   loseInterestInBall() {
     this.nextBallAt = this.clock + between(this.rng, 20, 60);
+  }
+
+  /** Le papillon passe et il n'en est pas lassé. */
+  private flyCatchesEye(): boolean {
+    const f = this.world.butterfly;
+    return !!f && f.mode === "visit" && this.clock >= this.nextFlyAt && this.needs.energy > 0.25 && !this.calm;
+  }
+
+  loseInterestInFly() {
+    this.nextFlyAt = this.clock + between(this.rng, 30, 90);
+  }
+
+  /** L'arbre est là, dégagé, et accessible. */
+  get treeAvailable(): boolean {
+    return this.world.treeFree && this.clock >= this.treeBlockedUntil;
+  }
+
+  treeUnreachable() {
+    this.treeBlockedUntil = this.clock + 60;
+  }
+
+  /** Mode panier : son coin de repos est le lit en haut de l'arbre s'il y en a un, sinon le panier. */
+  restTarget(): StateName {
+    const levels = this.world.treeLevels;
+    if (!levels.length || !this.treeAvailable) return "go_basket";
+    if (this.surface?.id === levels[levels.length - 1].id) return "basket";
+    if (this.surface?.kind === "tree") return "tree_up";
+    return "go_tree";
+  }
+
+  /** Son humeur en quelques mots (infobulle, menu). */
+  get moodText(): string {
+    const n = this.needs;
+    if (this.sleeping) return "dort";
+    if (n.hunger > 0.7) return "a faim";
+    if (n.energy < 0.25) return "est fatigué";
+    if (n.boredom > 0.75) return "s'ennuie";
+    if (n.mood > 0.7) return "est de bonne humeur";
+    if (n.mood < 0.3) return "est grognon";
+    return "va bien";
   }
 
   /** Choisit un bord de fenêtre à escalader (plutôt un proche). */
@@ -252,7 +302,7 @@ export class Cat {
     const side = this.x + this.world.winW / 2 < area.x + area.width / 2 ? -1 : 1;
     this.basket = { until: this.clock + seconds, side, speed: 0 };
     this.chase = null;
-    if (this.state.interruptible || this.state.name === "wake_up") this.go("go_basket");
+    if (this.state.interruptible || this.state.name === "wake_up") this.go(this.restTarget());
   }
 
   stopRest() {

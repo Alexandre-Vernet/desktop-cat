@@ -6,6 +6,8 @@ import { PhysicalPosition, PhysicalSize, Window, getCurrentWindow } from "@tauri
 import sheetUrl from "../assets/sprites/cat.png";
 import sheetJson from "../assets/sprites/cat.json";
 import type { BowlState } from "./bowl";
+import type { BubbleState } from "./bubble";
+import type { FlyState } from "./butterfly";
 import { Cat } from "./cat/Cat";
 import { applyAbsence } from "./cat/needs";
 import { COATS, DEFAULT_COAT, coatedSheet } from "./coats";
@@ -18,7 +20,9 @@ import { openSettings } from "./settings";
 import { Sounds } from "./sound";
 import { getCursorPos, getIdleSeconds, getWindowsRects, getWorkAreas, moveWindow } from "./system/bridge";
 import { Ball } from "./world/ball";
-import { World } from "./world/screens";
+import { Butterfly, FLY_COLORS } from "./world/butterfly";
+import { World, type WorkArea } from "./world/screens";
+import { TREE_H, TREE_W, placeTree, type TreeSide } from "./world/tree";
 
 const CELL = 32; // taille d'une frame du chat, en pixels du sprite
 const BOWL_W = 16; // taille de la gamelle, en pixels du sprite
@@ -29,6 +33,11 @@ const LASER_SIZE = 32; // fenêtre du point laser, en pixels logiques
 const TOY_CELL = 12; // pelote, en pixels du sprite
 const TOY_RADIUS = 5.5;
 const SCALES = [2, 3, 4];
+const TREES: TreeSide[] = ["left", "right", "off"];
+const FLY_W = 9; // papillon, en pixels du sprite
+const FLY_H = 7;
+/** Un papillon passe toutes les … minutes (le premier plus tôt en développement, pour le voir). */
+const FLY_EVERY: [number, number] = [8 * 60, 20 * 60];
 
 /** Journal de debug, en mode dev uniquement. */
 const debug = (line: string) => {
@@ -36,6 +45,18 @@ const debug = (line: string) => {
 };
 
 const win = getCurrentWindow();
+
+/** Fenêtre annexe par son label. Au lancement, Tauri crée les fenêtres de la config une par une :
+ *  celle du chat peut démarrer avant que les dernières existent, d'où quelques essais. */
+async function annex(label: string): Promise<Window | null> {
+  for (let i = 0; i < 50; i++) {
+    const w = await Window.getByLabel(label);
+    if (w) return w;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  debug(`fenêtre « ${label} » introuvable`);
+  return null;
+}
 const canvas = document.getElementById("cat") as HTMLCanvasElement;
 const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
 
@@ -44,18 +65,22 @@ let dpr = window.devicePixelRatio;
 let PX = Math.round(4 * dpr);
 
 async function boot() {
-  const [img, areas, size, settings, bowlWin, laserWin, toyWin] = await Promise.all([
+  const [img, areas, size, settings, bowlWin, laserWin, toyWin, treeWin, flyWin, bubbleWin] = await Promise.all([
     loadImage(sheetUrl),
     getWorkAreas(),
     win.outerSize(),
     openSettings(),
-    Window.getByLabel("bowl"),
-    Window.getByLabel("laser"),
-    Window.getByLabel("toy"),
+    annex("bowl"),
+    annex("laser"),
+    annex("toy"),
+    annex("tree"),
+    annex("butterfly"),
+    annex("bubble"),
   ]);
   const saved = settings.data;
   if (!SCALES.includes(saved.scale)) saved.scale = 4;
   if (!COATS[saved.coat]) saved.coat = DEFAULT_COAT;
+  if (!TREES.includes(saved.tree)) saved.tree = "right";
   let sheet = coatedSheet(img, saved.coat);
   const world = new World(areas, size.width, size.height, PX);
   const anims = parseAseprite(sheetJson as AsepriteJson);
@@ -77,7 +102,8 @@ async function boot() {
       ctx.translate(canvas.width, 0);
       ctx.scale(-1, 1);
     }
-    const inBasket = cat.state.name === "basket";
+    // Dans le lit de l'arbre, pas besoin du panier.
+    const inBasket = cat.state.name === "basket" && cat.surface?.kind !== "tree";
     if (inBasket) layer(anims.basket_back.rects[0]);
     layer(cat.anim.rect);
     if (inBasket) layer(anims.basket_front.rects[0]);
@@ -96,6 +122,8 @@ async function boot() {
     cat.unit = dpr;
     await bowlWin?.setSize(new PhysicalSize(BOWL_W * PX, BOWL_H * PX));
     await toyWin?.setSize(new PhysicalSize(TOY_CELL * PX, TOY_CELL * PX));
+    await flyWin?.setSize(new PhysicalSize(FLY_W * PX, FLY_H * PX));
+    await applyTree();
     if (world.ball) {
       world.ball.r = TOY_RADIUS * PX;
       world.ball.unit = dpr;
@@ -116,6 +144,7 @@ async function boot() {
     if (to === "meow") sounds.meow();
     if (to === "angry") sounds.hiss();
   };
+  let scratchClock = 0;
   let crunchClock = 0;
 
   // --- Systray ---------------------------------------------------------------------
@@ -123,7 +152,7 @@ async function boot() {
     const pct = (v: number) => `${Math.round(v * 100)} %`;
     const n = cat.needs;
     const tooltip =
-      `Desktop Cat${cat.resting ? " — dans son panier" : ""}\n` +
+      `Pixel ${cat.resting ? "est dans son panier" : cat.moodText}\n` +
       `Énergie ${pct(n.energy)} · Faim ${pct(n.hunger)}\n` +
       `Humeur ${pct(n.mood)} · Ennui ${pct(n.boredom)}`;
     return invoke("set_tray_state", {
@@ -133,6 +162,7 @@ async function boot() {
       playing: cat.playing,
       ball: world.ball !== null,
       coat: saved.coat,
+      tree: saved.tree,
       tooltip,
     }).catch(console.error);
   };
@@ -157,6 +187,157 @@ async function boot() {
     }
     void syncTray();
   };
+  // Les fenêtres transparentes WebView2 peuvent réapparaître vides si elles ont été dessinées
+  // pendant qu'elles étaient cachées : on les affiche D'ABORD, puis on leur redemande un dessin
+  // (tout de suite, et encore un peu plus tard, le temps que la fenêtre soit vraiment à l'écran).
+  const redrawSoon = (redraw: () => Promise<unknown>) => {
+    void redraw();
+    window.setTimeout(() => void redraw(), 120);
+  };
+  const showToy = async () => {
+    await toyWin?.show();
+    redrawSoon(() => emitTo("toy", "toy:draw"));
+  };
+  const showBowl = async (full: boolean) => {
+    await bowlWin?.show();
+    redrawSoon(() => emitTo<BowlState>("bowl", "bowl:state", { full }));
+  };
+
+  // --- Arbre à chat ---------------------------------------------------------------
+  // Posé sur le bureau de l'écran principal, derrière toutes les fenêtres.
+  const primaryArea = (): WorkArea =>
+    world.areas.find((a) => a.x <= 0 && a.x + a.width > 0 && a.y <= 0 && a.y + a.height > 0) ?? world.areas[0];
+  let treeKey = "";
+  const applyTree = async () => {
+    if (!treeWin) return;
+    if (saved.tree === "off") {
+      treeKey = "off";
+      world.setTree(null);
+      await treeWin.hide();
+      return;
+    }
+    const place = placeTree(primaryArea(), saved.tree, PX);
+    const key = `${place.x},${place.y},${place.px}`;
+    if (key === treeKey) return;
+    treeKey = key;
+    world.setTree(place);
+    await treeWin.setSize(new PhysicalSize(TREE_W * PX, TREE_H * PX));
+    await treeWin.setPosition(new PhysicalPosition(place.x, place.y));
+    if (visible) await showTree();
+  };
+  const showTree = async () => {
+    if (!treeWin || saved.tree === "off") return;
+    await treeWin.show();
+    await invoke("tree_to_desktop");
+    redrawSoon(() => emitTo("tree", "tree:draw"));
+  };
+  const setTree = async (side: string) => {
+    if (!TREES.includes(side as TreeSide)) return;
+    saved.tree = side as TreeSide;
+    treeKey = "";
+    await applyTree();
+    void syncTray();
+    void settings.save();
+  };
+
+  // --- Papillon --------------------------------------------------------------------
+  let nextFlyAt = performance.now() / 1000 + (import.meta.env.DEV ? 20 : between(Math.random, ...FLY_EVERY));
+  let flyPos = { x: NaN, y: NaN };
+  let flyState = "";
+  const flyView = () => {
+    const px = world.px;
+    // Sa tête : à droite quand il est tourné vers la droite ; plus bas quand il dort enroulé.
+    const head = cat.sleeping ? (cat.dir === 1 ? 21 : 10) : 16;
+    return {
+      x: cat.x + head * px,
+      headY: cat.y + (cat.sleeping ? 21 : 11) * px,
+      feet: cat.y + world.winH,
+      airborne: cat.surface === null,
+      sleeping: cat.sleeping,
+    };
+  };
+  const spawnFly = async () => {
+    const area = world.areaOf(cat.x, cat.y);
+    const side = Math.random() < 0.5 ? -1 : 1;
+    const x = side < 0 ? area.x - 30 * dpr : area.x + area.width + 30 * dpr;
+    const f = new Butterfly(x, area.y + area.height * between(Math.random, 0.3, 0.6), Math.random, dpr);
+    world.butterfly = f;
+    flyPos = { x: NaN, y: NaN };
+    flyState = "";
+    const colors = FLY_COLORS[Math.floor(Math.random() * FLY_COLORS.length)];
+    await emitTo<FlyState>("butterfly", "fly:state", { perched: false, colors });
+    flyColors = colors;
+    await placeFly(f);
+    await flyWin?.show();
+    debug(`papillon en x=${Math.round(x)}`);
+  };
+  let flyColors = FLY_COLORS[0];
+  const placeFly = async (f: Butterfly) => {
+    const p = { x: Math.round(f.x - (FLY_W * PX) / 2), y: Math.round(f.y - (FLY_H * PX) / 2) };
+    if (p.x !== flyPos.x || p.y !== flyPos.y) {
+      flyPos = p;
+      await flyWin?.setPosition(new PhysicalPosition(p.x, p.y));
+    }
+    const st = String(f.perched);
+    if (st !== flyState) {
+      flyState = st;
+      await emitTo<FlyState>("butterfly", "fly:state", { perched: f.perched, colors: flyColors });
+    }
+  };
+  const flyStep = async (dt: number) => {
+    const f = world.butterfly;
+    if (!f) {
+      if (performance.now() / 1000 >= nextFlyAt && !cat.calm) await spawnFly();
+      return;
+    }
+    f.step(dt, world.areaOf(cat.x, cat.y), flyView());
+    if (f.done) {
+      world.butterfly = null;
+      nextFlyAt = performance.now() / 1000 + between(Math.random, ...FLY_EVERY);
+      await flyWin?.hide();
+      return;
+    }
+    await placeFly(f);
+  };
+
+  // --- Bulle d'accueil --------------------------------------------------------------
+  let bubbleOpen = false;
+  let bubblePos = { x: NaN, y: NaN };
+  let bubbleSize = { width: 0, height: 0 };
+  const placeBubble = async () => {
+    if (!bubbleWin) return;
+    const area = world.areaOf(cat.x, cat.y);
+    const catCenter = cat.x + world.winW / 2;
+    const x = Math.round(Math.min(Math.max(catCenter - bubbleSize.width / 2, area.x + 4), area.x + area.width - bubbleSize.width - 4));
+    const y = Math.round(Math.max(cat.y + 10 * PX - bubbleSize.height, area.y + 4));
+    if (x === bubblePos.x && y === bubblePos.y) return;
+    bubblePos = { x, y };
+    await bubbleWin.setPosition(new PhysicalPosition(x, y));
+    await emitTo<BubbleState>("bubble", "bubble:state", { shortcut, tail: ((catCenter - x) / bubbleSize.width) * 100 });
+  };
+  const showBubble = async () => {
+    if (!bubbleWin) return;
+    bubbleSize = await bubbleWin.outerSize();
+    bubbleOpen = true;
+    cat.calm = true;
+    bubblePos = { x: NaN, y: NaN };
+    await placeBubble();
+    await bubbleWin.show();
+    redrawSoon(() => emitTo<BubbleState>("bubble", "bubble:state", {
+      shortcut,
+      tail: ((cat.x + world.winW / 2 - bubblePos.x) / bubbleSize.width) * 100,
+    }));
+  };
+  const closeBubble = async () => {
+    bubbleOpen = false;
+    cat.calm = false;
+    await bubbleWin?.hide();
+    if (!saved.welcomed) {
+      saved.welcomed = true;
+      void settings.save();
+    }
+  };
+
   // --- Pelote ---------------------------------------------------------------------
   let toyGrab = { dx: 0, dy: 0 };
   let toyIgnoring = false;
@@ -187,7 +368,8 @@ async function boot() {
       await placeToy(ball);
       await toyWin?.setIgnoreCursorEvents(false);
       toyIgnoring = false;
-      await toyWin?.show();
+      await showToy();
+      debug(`pelote lancée en x=${Math.round(x)} (écran ${area.x},${area.y} ${area.width}×${area.height})`);
     }
     void syncTray();
   };
@@ -221,14 +403,21 @@ async function boot() {
     await bowlWin.setPosition(
       new PhysicalPosition(Math.round(center - half), area.y + area.height - bowl.height),
     );
-    await emitTo<BowlState>("bowl", "bowl:state", { full: true });
-    await bowlWin.show();
+    await showBowl(true);
     cat.feed(center);
     void syncTray();
   };
 
   cat.onEvent = async (e) => {
     if (e === "swat") return sounds.pat();
+    if (e === "pompon") {
+      // Le coup de patte part un peu après le début de l'animation.
+      window.setTimeout(() => {
+        sounds.pat();
+        void emitTo("tree", "tree:swat");
+      }, 130);
+      return;
+    }
     if (e === "play_end") {
       await laserWin?.hide();
       void syncTray();
@@ -256,6 +445,8 @@ async function boot() {
       // identiques à ceux du systray déclencheraient les deux actions (ex. panier activé puis désactivé).
       const menu = await Menu.new({
         items: [
+          { id: "ctx-title", text: `🐾 Pixel ${cat.resting ? "est dans son panier" : cat.moodText}`, enabled: false },
+          await PredefinedMenuItem.new({ item: "Separator" }),
           { id: "ctx-feed", text: "Nourrir", action: () => void feed() },
           {
             id: "ctx-play",
@@ -281,6 +472,7 @@ async function boot() {
           await PredefinedMenuItem.new({ item: "Separator" }),
           { id: "ctx-sound", text: "Sons", checked: saved.sound, action: () => setSound(!saved.sound) },
           { id: "ctx-hide", text: shortcut ? `Cacher (${shortcut})` : "Cacher", action: () => void hide() },
+          { id: "ctx-help", text: "Aide…", action: () => void showBubble() },
         ],
       });
       await menu.popup();
@@ -316,6 +508,9 @@ async function boot() {
   });
   await listen("toy:release", () => world.ball?.release());
   await listen<string>("tray:coat", (e) => setCoat(e.payload));
+  await listen<string>("tray:tree", (e) => void setTree(e.payload));
+  await listen("tray:help", () => void showBubble());
+  await listen("bubble:close", () => void closeBubble());
   await listen<boolean>("tray:sound", (e) => setSound(e.payload));
   await listen<number>("tray:scale", async (e) => {
     saved.scale = e.payload;
@@ -326,17 +521,26 @@ async function boot() {
   // Caché par l'utilisateur, ou masqué automatiquement par une app plein écran.
   await listen<boolean>("visibility", (e) => {
     visible = e.payload;
-    if (!visible) sounds.stopPurr();
-    else {
-      if (cat.food) void bowlWin?.show();
+    if (!visible) {
+      sounds.stopPurr();
+      // Le papillon ne revient pas avec le chat.
+      if (world.butterfly) {
+        world.butterfly = null;
+        nextFlyAt = performance.now() / 1000 + between(Math.random, ...FLY_EVERY);
+      }
+    } else {
+      if (cat.food) void showBowl(true);
       if (cat.playing) void laserWin?.show();
-      if (world.ball) void toyWin?.show();
+      if (world.ball) void showToy();
+      void showTree();
+      if (bubbleOpen) void bubbleWin?.show();
     }
   });
 
   // Contexte lent : écrans, inactivité de l'utilisateur, heure, systray, sauvegarde.
   const refreshContext = async () => {
     world.areas = await getWorkAreas();
+    await applyTree(); // l'écran a pu changer (résolution, barre des tâches…)
     cat.ctx.userIdle = await getIdleSeconds();
     cat.ctx.hour = new Date().getHours();
   };
@@ -378,7 +582,9 @@ async function boot() {
           await toyWin?.setIgnoreCursorEvents(toyIgnoring);
         }
       }
+      await flyStep(dt);
       cat.update(dt);
+      if (bubbleOpen) await placeBubble();
 
       // Le point laser suit le curseur.
       if (cat.playing && laserWin) {
@@ -386,6 +592,10 @@ async function boot() {
         void laserWin.setPosition(new PhysicalPosition(Math.round(cursor.x - half), Math.round(cursor.y - half)));
       }
 
+      if (cat.state.name === "scratch" && (scratchClock -= dt) <= 0) {
+        sounds.scratch();
+        scratchClock = between(Math.random, 0.25, 0.45);
+      }
       if (cat.state.name === "eat" && (crunchClock -= dt) <= 0) {
         sounds.crunch();
         crunchClock = between(Math.random, 0.4, 0.8);
@@ -399,7 +609,7 @@ async function boot() {
       await updateClickThrough(cursor);
     },
     // La pelote en mouvement mérite une animation fluide même si le chat dort.
-    () => (!visible ? 2 : cat.sleeping && !world.ball?.moving ? 10 : 30),
+    () => (!visible ? 2 : cat.sleeping && !world.ball?.moving && !world.butterfly ? 10 : 30),
     (e) => debug(`erreur boucle : ${e}`),
   );
 
@@ -410,6 +620,11 @@ async function boot() {
   void syncTray();
   // Rust affiche la fenêtre (sauf si une app est en plein écran) : pas de flash blanc.
   shortcut = await invoke<string | null>("ready");
+  // Premier lancement : Pixel se présente.
+  if (!saved.welcomed) window.setTimeout(() => void showBubble(), 1500);
 }
 
-boot().catch((e) => console.error("boot", e));
+boot().catch((e) => {
+  console.error("boot", e);
+  debug(`erreur au démarrage : ${e}`);
+});

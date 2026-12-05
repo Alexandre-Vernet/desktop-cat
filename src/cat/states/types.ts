@@ -5,6 +5,8 @@ export type StateName =
   | "petted" | "dragged" | "fall" | "land"
   | "groom" | "run" | "look" | "meow" | "angry" | "go_eat" | "eat"
   | "go_basket" | "basket"
+  | "go_tree" | "go_scratch" | "go_pompon" | "tree_up" | "tree_down" | "scratch" | "pompon" | "watch"
+  | "chase_fly"
   | "go_climb" | "climb" | "chase" | "pounce"
   | "chase_ball" | "swat";
 

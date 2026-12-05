@@ -28,7 +28,7 @@ export const GoEat: CatState = {
     const r = moveToward(cat, spot.x, RUN_SPEED * cat.unit, dt);
     if (r === "dropped") return "fall";
     if (r !== "arrived") return null;
-    if (cat.surface?.kind === "window") {
+    if (cat.surface && cat.surface.kind !== "floor") {
       hopOff(cat); // juste au-dessus de la gamelle, mais sur une fenêtre : on descend
       return "fall";
     }

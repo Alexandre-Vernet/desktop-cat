@@ -25,7 +25,7 @@ export const GoBasket: CatState = {
     const r = moveToward(cat, target(cat), cat.basket.speed, dt);
     if (r === "dropped") return "fall";
     if (r !== "arrived") return null;
-    if (cat.surface?.kind === "window") {
+    if (cat.surface && cat.surface.kind !== "floor") {
       hopOff(cat);
       return "fall";
     }

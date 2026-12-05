@@ -1,7 +1,10 @@
 // Le monde du chat, en pixels physiques de l'écran virtuel. Pas de dépendance à Tauri → testable.
 import type { Ball } from "./ball";
+import type { Butterfly } from "./butterfly";
+import { TREE_H, TREE_LEVELS, TREE_W, type TreePlace } from "./tree";
 //  - les zones de travail des moniteurs (écran moins la barre des tâches) : leur bas est un sol ;
-//  - les fenêtres ouvertes : le bord supérieur de chacune (partie non recouverte) est une plateforme.
+//  - les fenêtres ouvertes : le bord supérieur de chacune (partie non recouverte) est une plateforme ;
+//  - l'arbre à chat, posé sur le bureau : ses plateformes, tant qu'aucune fenêtre ne le recouvre.
 
 export interface WorkArea { x: number; y: number; width: number; height: number; scale: number }
 
@@ -11,7 +14,7 @@ export interface WinRect { id: number; x: number; y: number; w: number; h: numbe
 /** Une surface sur laquelle le chat peut marcher : un segment horizontal. */
 export interface Surface {
   id: string;
-  kind: "floor" | "window";
+  kind: "floor" | "window" | "tree";
   x1: number;
   x2: number;
   /** Y de la surface : les pieds du chat s'y posent. */
@@ -27,9 +30,12 @@ export const SUPPORT_TOL = 3;
 export class World {
   /** La pelote, si elle est sortie. */
   ball: Ball | null = null;
+  /** Le papillon, s'il y en a un. */
+  butterfly: Butterfly | null = null;
   private _windows: WinRect[] = [];
   private _surfaces: Surface[] | null = null;
   private _areas: WorkArea[];
+  private _tree: TreePlace | null = null;
 
   constructor(
     areas: WorkArea[],
@@ -56,6 +62,24 @@ export class World {
   get windows() { return this._windows; }
   /** Met à jour les fenêtres (ordre Z, la plus en avant d'abord). */
   setWindows(w: WinRect[]) { this._windows = w; this._surfaces = null; }
+
+  /** L'arbre à chat (null = pas d'arbre). */
+  get tree() { return this._tree; }
+  setTree(t: TreePlace | null) { this._tree = t; this._surfaces = null; }
+
+  /** L'arbre est-il dégagé ? Il est posé sur le bureau : la moindre fenêtre par-dessus le masque. */
+  get treeFree(): boolean {
+    const t = this._tree;
+    if (!t) return false;
+    const w = TREE_W * t.px;
+    const h = TREE_H * t.px;
+    return !this._windows.some((r) => r.x < t.x + w && r.x + r.w > t.x && r.y < t.y + h && r.y + r.h > t.y);
+  }
+
+  /** Les plateformes de l'arbre, de la plus basse à la plus haute (vide si l'arbre est absent ou recouvert). */
+  get treeLevels(): Surface[] {
+    return this.surfaces.filter((s) => s.kind === "tree");
+  }
 
   // --- Écrans ----------------------------------------------------------------------
 
@@ -155,6 +179,20 @@ export class World {
         });
       });
     });
+    const t = this._tree;
+    if (t && this.treeFree) {
+      for (const l of TREE_LEVELS) {
+        out.push({
+          id: `tree:${l.id}`,
+          kind: "tree",
+          x1: t.x + l.x1 * t.px,
+          x2: t.x + l.x2 * t.px,
+          top: t.y + l.top * t.px,
+          realLeft: true,
+          realRight: true,
+        });
+      }
+    }
     return out;
   }
 

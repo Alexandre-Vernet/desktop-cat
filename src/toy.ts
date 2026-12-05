@@ -1,6 +1,6 @@
 // Fenêtre de la pelote : l'affiche (en la faisant tourner selon ses déplacements)
 // et signale à la fenêtre du chat quand on l'attrape / la lâche. La physique vit côté chat.
-import { emitTo } from "@tauri-apps/api/event";
+import { emitTo, listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import sheetUrl from "../assets/sprites/toy.png";
 import sheetJson from "../assets/sprites/toy.json";
@@ -29,6 +29,10 @@ const draw = () => {
 };
 draw();
 window.addEventListener("resize", draw);
+// Une fenêtre transparente dessinée pendant qu'elle était cachée peut réapparaître vide :
+// la fenêtre du chat redemande un dessin juste après l'avoir affichée.
+document.addEventListener("visibilitychange", () => { if (!document.hidden) draw(); });
+await listen("toy:draw", draw);
 
 // Elle roule : l'angle suit le déplacement horizontal (distance / rayon).
 await win.onMoved(({ payload }) => {

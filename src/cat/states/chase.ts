@@ -1,6 +1,6 @@
 import { GRAVITY } from "../../engine/physics";
 import { NEED_EVENTS } from "../needs";
-import { moveToward } from "../motion";
+import { blockedAtEdge, moveToward } from "../motion";
 import { RUN_SPEED } from "./run";
 import type { CatState } from "./types";
 
@@ -29,8 +29,9 @@ export const Chase: CatState = {
     const feet = cat.y + cat.world.winH;
 
     if (Math.abs(c.x - cx) > 14 * u) {
-      cat.anim.play("run");
+      if (cat.anim.tag !== "run") cat.anim.play("run");
       const r = moveToward(cat, c.x - cat.world.winW / 2, RUN_SPEED * 1.2 * u, dt, c.y > feet + 20 * u);
+      if (r === "blocked") return blockedAtEdge(cat);
       return r === "dropped" ? "fall" : null;
     }
 

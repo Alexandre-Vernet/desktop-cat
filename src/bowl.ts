@@ -26,6 +26,8 @@ const draw = () => {
 };
 draw();
 window.addEventListener("resize", draw);
+// Même précaution que la pelote : redessiner quand la fenêtre redevient visible.
+document.addEventListener("visibilitychange", () => { if (!document.hidden) draw(); });
 await listen<BowlState>("bowl:state", (e) => {
   full = e.payload.full;
   draw();

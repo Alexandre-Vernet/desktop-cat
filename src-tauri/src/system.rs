@@ -91,6 +91,48 @@ pub fn make_non_activating(window: &WebviewWindow) {
     let _ = window;
 }
 
+/// Garde une fenêtre au niveau du bureau : juste au-dessus du fond d'écran et des icônes,
+/// derrière toutes les autres fenêtres (l'arbre à chat). À rappeler régulièrement.
+pub fn keep_on_desktop(window: &WebviewWindow) {
+    #[cfg(windows)]
+    unsafe {
+        use windows_sys::Win32::Foundation::{BOOL, HWND, LPARAM};
+        use windows_sys::Win32::UI::WindowsAndMessaging::{
+            EnumWindows, FindWindowExW, GetWindow, GetWindowLongPtrW, SetWindowPos, GWL_EXSTYLE,
+            GW_HWNDPREV, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOOWNERZORDER, SWP_NOSIZE, WS_EX_TOPMOST,
+        };
+
+        // L'hôte des icônes du bureau : Progman, ou un WorkerW qui contient SHELLDLL_DefView.
+        unsafe extern "system" fn find_desktop(hwnd: HWND, lparam: LPARAM) -> BOOL {
+            let class: Vec<u16> = "SHELLDLL_DefView\0".encode_utf16().collect();
+            if !FindWindowExW(hwnd, std::ptr::null_mut(), class.as_ptr(), std::ptr::null()).is_null() {
+                *(lparam as *mut HWND) = hwnd;
+                return 0;
+            }
+            1
+        }
+
+        let Ok(me) = window.hwnd() else { return };
+        let me = me.0 as HWND;
+        let mut desktop: HWND = std::ptr::null_mut();
+        EnumWindows(Some(find_desktop), &mut desktop as *mut HWND as LPARAM);
+        if desktop.is_null() {
+            return;
+        }
+        // On se glisse juste devant le bureau : derrière la fenêtre qui le précède dans l'ordre Z.
+        let prev = GetWindow(desktop, GW_HWNDPREV);
+        if prev == me || prev.is_null() {
+            return;
+        }
+        if GetWindowLongPtrW(prev, GWL_EXSTYLE) as u32 & WS_EX_TOPMOST != 0 {
+            return; // aucune fenêtre normale ouverte : rien à faire
+        }
+        SetWindowPos(me, prev, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+    }
+    #[cfg(not(windows))]
+    let _ = window;
+}
+
 /// Une application plein écran (jeu, film, présentation) est-elle au premier plan ?
 pub fn is_fullscreen_app() -> bool {
     #[cfg(windows)]

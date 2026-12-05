@@ -58,6 +58,35 @@ export function hopOff(cat: Cat) {
   cat.surface = null;
 }
 
+/**
+ * Prépare un saut (l'état appelant passe ensuite par airStep) : une parabole qui part des pieds du chat,
+ * monte `margin` pixels du sprite au-dessus du plus haut des deux points, et retombe avec le centre du chat
+ * en `tx`, les pieds sur la hauteur `top`.
+ */
+export function aimLeap(cat: Cat, tx: number, top: number, margin = 10) {
+  const g = GRAVITY * cat.unit;
+  const feet = cat.y + cat.world.winH;
+  const cx = cat.x + cat.world.winW / 2;
+  const rise = feet - top; // > 0 : la cible est plus haute
+  const apex = Math.max(0, rise) + margin * cat.world.px; // hauteur de l'apogée au-dessus du départ
+  const tUp = Math.sqrt((2 * apex) / g);
+  const tDown = Math.sqrt((2 * (apex - rise)) / g);
+  cat.vy = -Math.sqrt(2 * g * apex);
+  cat.vx = (tx - cx) / (tUp + tDown);
+  cat.dir = tx >= cx ? 1 : -1;
+  cat.surface = null;
+}
+
+/**
+ * Bloqué au bord de sa surface en poursuivant quelque chose : sur l'arbre, il descend d'un étage
+ * (« tree_down ») ; ailleurs, il s'arrête et lève les yeux au lieu de courir sur place (null).
+ */
+export function blockedAtEdge(cat: Cat): "tree_down" | null {
+  if (cat.surface?.kind === "tree") return "tree_down";
+  if (cat.anim.tag !== "look_up") cat.anim.play("look_up", false);
+  return null;
+}
+
 export type MoveResult = "arrived" | "moving" | "blocked" | "dropped";
 
 /**
@@ -76,7 +105,7 @@ export function moveToward(cat: Cat, targetX: number, speed: number, dt: number,
   const next = cat.x + cat.dir * step;
   if (next < min || next > max) {
     cat.x = Math.min(Math.max(next, min), max);
-    if (cat.surface?.kind === "window" && allowDrop) {
+    if (cat.surface && cat.surface.kind !== "floor" && allowDrop) {
       hopOff(cat);
       return "dropped";
     }

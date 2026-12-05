@@ -13,10 +13,9 @@ export default defineConfig({
     target: "es2022",
     outDir: "dist",
     rollupOptions: {
-      input: { main: resolve(__dirname, "index.html"), bowl: resolve(__dirname, "bowl.html"),
-        laser: resolve(__dirname, "laser.html"),
-        toy: resolve(__dirname, "toy.html"),
-      },
+      input: Object.fromEntries(
+        ["main", "bowl", "laser", "toy", "tree", "butterfly", "bubble"].map((p) => [p, resolve(__dirname, `${p === "main" ? "index" : p}.html`)]),
+      ),
     },
   },
 });
