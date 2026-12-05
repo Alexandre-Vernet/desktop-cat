@@ -128,14 +128,16 @@ Tu dois voir tous les tests en vert (`Tests  77 passed`). Si un test échoue, un
 > Si le chat tourne déjà (version installée ou version de développement), **quitte-le d'abord** (icône près de l'horloge → Quitter).
 
 ```powershell
-npm run tauri build
+npm run installer
 ```
+
+(C'est un raccourci pour `npm run tauri build` : les deux font exactement la même chose.)
 
 - La **première** compilation prend **5 à 15 minutes** : Rust compile toutes ses bibliothèques. Les suivantes ne prennent qu'une à deux minutes.
 - Elle a besoin d'Internet la première fois, pour télécharger l'outil qui fabrique l'installeur (NSIS).
 - Des lignes `Compiling ...` défilent, c'est normal. Ça se termine par `Finished 1 bundle at:` suivi du chemin de l'installeur.
 
-> ℹ️ Pas besoin de lancer `npm run build` avant : `npm run tauri build` le fait tout seul. `npm run build` ne fabrique que la partie web (dossier `dist/`), pas le `.exe`.
+> ℹ️ Pas besoin de lancer `npm run build` avant : `npm run installer` le fait tout seul. `npm run build` ne fabrique que la partie web (dossier `dist/`), pas le `.exe`.
 
 ### Étape 5 — Récupérer le `.exe`
 
@@ -172,9 +174,9 @@ Le nom de l'installeur suit automatiquement (`Desktop Cat_0.2.0_x64-setup.exe`).
 | `Port 1420 is already in use` (en mode développement) | Une autre session de développement tourne encore. Ferme l'autre terminal, ou tue le processus : `Get-NetTCPConnection -LocalPort 1420 \| ForEach-Object { Stop-Process -Id $_.OwningProcess }`. |
 | `Accès refusé` / fichier verrouillé pendant la compilation | Le chat tourne encore : quitte-le, puis relance. |
 | `npm run tauri dev` ne montre aucun chat | La version installée tourne déjà : l'application n'accepte qu'une instance à la fois. Quitte-la d'abord. |
-| Erreurs étranges après une mise à jour d'outils | Repars d'une base propre : supprime les dossiers `node_modules` et `src-tauri\target`, puis refais `npm install` et `npm run tauri build`. |
+| Erreurs étranges après une mise à jour d'outils | Repars d'une base propre : supprime les dossiers `node_modules` et `src-tauri\target`, puis refais `npm install` et `npm run installer`. |
 
-> 💾 **Sauvegarde** : pour archiver le projet, tu peux supprimer `node_modules` (~100 Mo) et `src-tauri\target` (plusieurs Go). Ils se recréent tout seuls avec `npm install` et `npm run tauri build`.
+> 💾 **Sauvegarde** : pour archiver le projet, tu peux supprimer `node_modules` (~100 Mo) et `src-tauri\target` (plusieurs Go). Ils se recréent tout seuls avec `npm install` et `npm run installer`.
 
 ---
 
